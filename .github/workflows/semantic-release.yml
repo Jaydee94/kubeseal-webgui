@@ -1,6 +1,10 @@
 name: Semantic Release
 
 on:
+  schedule:
+    # Every Sunday. semantic-release only publishes when there are
+    # releasable commits since the last tag, otherwise the run is a no-op.
+    - cron: '17 8 * * SUN'
   workflow_dispatch:
 
 permissions:
