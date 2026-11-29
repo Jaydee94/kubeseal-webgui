@@ -5,6 +5,13 @@
   "schedule": ["before 6am"],
   "packageRules": [
     {
+      "description": "Merge minor and patch updates automatically once all CI checks are green. Major updates and digest updates stay manual.",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
+    },
+    {
       "matchCategories": ["docker"],
       "pinDigests": true
     },

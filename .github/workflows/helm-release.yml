@@ -87,7 +87,7 @@ jobs:
             api/pyproject.toml ui/package.json ui/package-lock.json
           
           # Commit with a clear message
-          git commit -m "chore: bump chart version to $(yq '.version' chart/kubeseal-webgui/Chart.yaml) for app version $(yq '.appVersion' chart/kubeseal-webgui/Chart.yaml) [skip ci]" || echo "No changes to commit"
+          git commit -m "ci(release): bump chart version to $(yq '.version' chart/kubeseal-webgui/Chart.yaml) for app version $(yq '.appVersion' chart/kubeseal-webgui/Chart.yaml) [skip ci]" || echo "No changes to commit"
           
           # Push to master
           git push origin HEAD:master
