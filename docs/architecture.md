@@ -10,14 +10,14 @@ encrypted result is returned to the browser as JSON.
 
 ```mermaid
 flowchart LR
-    Browser -->|HTTPS / static files + /api/*| Nginx
-    subgraph Pod["Pod (kubeseal-webgui)"]
-        Nginx["UI container<br/>nginx + Vue SPA"]
-        API["API container<br/>FastAPI + kubeseal binary"]
+    Browser -->|HTTPS and static files and API| Nginx
+    subgraph Pod["Pod: kubeseal-webgui"]
+        Nginx["UI container: nginx and Vue SPA"]
+        API["API container: FastAPI and kubeseal binary"]
         Nginx -->|reverse proxy| API
     end
-    API -.->|kubectl list namespaces<br/>kubectl get sealedsecrets| K8s["Kubernetes API"]
-    API -.->|fetch public cert<br/>(optional, on startup)| Controller["Sealed Secrets controller"]
+    API -.->|kubectl list and get resources| K8s["Kubernetes API"]
+    API -.->|fetch public certificate| Controller["Sealed Secrets controller"]
 ```
 
 The browser only ever talks to the UI container. The UI container's nginx
