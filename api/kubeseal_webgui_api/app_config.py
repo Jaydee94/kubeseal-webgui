@@ -36,6 +36,9 @@ class AppSettings(BaseSettings):
     # Where the UI is served from, if that is not where the API is served
     # from: the one origin that may call the API across origins (CORS).
     origin_url: str = "http://localhost:8080"
+    # Export traces with OpenTelemetry (see kubeseal_webgui_api.telemetry).
+    # Everything else is configured with the standard OTEL_* variables.
+    otel_enabled: bool = False
 
 
 settings = AppSettings()

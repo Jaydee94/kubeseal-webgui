@@ -177,20 +177,31 @@ ui:
 
 | Parameter | Description | Default |
 |---|---|---|
-| `otel.enabled` | Enable OpenTelemetry tracing in the API container. | `false` |
-| `otel.endpoint` | OTLP HTTP endpoint of the collector (e.g. `http://otel-collector:4318`). Required when `otel.enabled=true`; the chart fails to render otherwise. | `""` |
+| `otel.enabled` | Trace the requests of the API container with OpenTelemetry and export the spans over OTLP/HTTP. | `false` |
+| `otel.endpoint` | Base URL of the collector's OTLP/HTTP receiver, without `/v1/traces` (e.g. `http://otel-collector.observability:4318`). Required when `otel.enabled=true`; the chart fails to render otherwise. | `""` |
 | `otel.serviceName` | Service name reported in traces. | `kubeseal-webgui-api` |
-| `otel.extraHeaders` | Optional extra HTTP headers sent with each span batch, as `key1=value1,key2=value2`. Useful for authenticated collectors. Rendered as a plain environment variable in the Deployment, so avoid long-lived credentials here. | `""` |
+| `otel.headersSecret.name` | Existing `Secret` in the release namespace with headers for an authenticated collector. | `""` |
+| `otel.headersSecret.key` | Key in that `Secret`; its value has the form `name1=value1,name2=value2`, e.g. `Authorization=Bearer <token>`. Required together with `otel.headersSecret.name`. | `""` |
 
-Tracing is opt-in and disabled by default. The OpenTelemetry packages are always
-part of the API image, but nothing is imported or instrumented unless
-`otel.enabled=true`.
+Tracing is opt-in. The OpenTelemetry packages are always part of the API
+image, but nothing is imported or instrumented unless `otel.enabled=true`.
+Other standard `OTEL_*` variables, such as `OTEL_RESOURCE_ATTRIBUTES` or
+`OTEL_TRACES_SAMPLER`, can be set with `api.environment`.
 
-> **Data exposure:** the FastAPI instrumentation records the HTTP method, URL
-> path (including namespace names), status code and client address of every
-> request. Request and response bodies are **not** captured, so secret values
-> are not exported. Make sure your collector and tracing backend are trusted to
-> receive this metadata.
+Health probes (`GET /`) are not traced, like they are left out of the access
+log. Setting `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` (comma-separated regular
+expressions, matched against the full URL) replaces that default.
+
+An unreachable collector does not affect requests: spans are exported in the
+background and dropped after a few retries, which can delay the shutdown of
+the pod by some seconds.
+
+> **Data exposure:** a span holds the HTTP method, URL path (including
+> namespace names), route, status code and client address of a request, and
+> for an unhandled error its type, message and stack trace. Request and
+> response bodies and headers are **not** recorded, so secret values are not
+> exported. Make sure your collector and tracing backend may receive this
+> metadata.
 
 ### Security context
 
@@ -233,10 +244,13 @@ These are read directly by the API process and can be set via
 | `KUBESEAL_CONTROLLER_NAMESPACE` | Namespace of the Sealed Secrets controller (used when auto-fetching). | `sealed-secrets` in the API code, overridden to match `sealedSecrets.controllerNamespace` by the chart. |
 | `ORIGIN_URL` | The one origin that may call the API from a browser page served elsewhere (CORS). Only scheme, host and port are used. Set by the chart to `api.url`. Not needed when UI and API share an origin, as behind the chart's ingress; a value that is not an absolute URL allows no other origin. | `http://localhost:8080` (the UI dev server) |
 | `MOCK_ENABLED` | Replace the Kubernetes client and `kubeseal` invocations with in-memory mocks. Useful for local development without a cluster; no `kubeseal` binary is needed. A boolean like `KUBESEAL_AUTOFETCH`. | `false` |
-| `OTEL_ENABLED` | Set to `true` to enable OpenTelemetry tracing. Also set by the chart when `otel.enabled=true`. | `false` |
+| `OTEL_ENABLED` | Set to `true` to enable OpenTelemetry tracing. A boolean like `KUBESEAL_AUTOFETCH`. Set by the chart when `otel.enabled=true`. | `false` |
 | `OTEL_SERVICE_NAME` | Service name used in traces. Set by the chart from `otel.serviceName`. | `kubeseal-webgui-api` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP HTTP endpoint of the collector. Set by the chart from `otel.endpoint`. | `""` |
-| `OTEL_EXPORTER_OTLP_HEADERS` | Optional key=value headers for authenticated collectors. Set by the chart from `otel.extraHeaders`. | `""` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Base URL of the collector's OTLP/HTTP receiver. Set by the chart from `otel.endpoint`. | `http://localhost:4318` (exporter default) |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Headers for an authenticated collector, `name1=value1,name2=value2`. Set by the chart from `otel.headersSecret`. | unset |
+
+All other [standard OpenTelemetry variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/)
+are read as well while tracing is enabled.
 
 ## UI configuration
 

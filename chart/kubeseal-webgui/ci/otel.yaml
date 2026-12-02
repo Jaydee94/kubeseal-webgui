@@ -1,0 +1,6 @@
+otel:
+  enabled: true
+  endpoint: http://otel-collector.observability:4318
+  headersSecret:
+    name: otel-collector-auth
+    key: headers

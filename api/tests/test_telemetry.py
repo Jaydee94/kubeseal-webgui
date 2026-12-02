@@ -9,89 +9,157 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
+from pydantic import ValidationError
 
 from kubeseal_webgui_api import telemetry
+from kubeseal_webgui_api.app_config import AppSettings
+
+OTEL_VARIABLES = (
+    "OTEL_ENABLED",
+    "OTEL_SERVICE_NAME",
+    "OTEL_RESOURCE_ATTRIBUTES",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    "OTEL_PYTHON_FASTAPI_EXCLUDED_URLS",
+    "OTEL_PYTHON_EXCLUDED_URLS",
+)
 
 
 def _build_app() -> fastapi.FastAPI:
     app = fastapi.FastAPI()
 
-    @app.get("/ping")
-    def ping() -> dict[str, str]:
+    @app.get("/")
+    def root() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/namespaces")
+    def namespaces() -> list[str]:
+        return ["default"]
 
     return app
 
 
 @pytest.fixture(autouse=True)
 def _clean_otel_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("OTEL_ENABLED", "OTEL_SERVICE_NAME", "OTEL_EXPORTER_OTLP_ENDPOINT"):
+    for name in OTEL_VARIABLES:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:1")
 
 
-@pytest.mark.parametrize("value", [None, "", "false", "0", "yes"])
-def test_tracing_is_noop_unless_explicitly_enabled(monkeypatch, value):
-    instrument = MagicMock()
-    monkeypatch.setattr(FastAPIInstrumentor, "instrument_app", instrument)
-    if value is not None:
-        monkeypatch.setenv("OTEL_ENABLED", value)
+@pytest.fixture
+def instrument(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    mock = MagicMock()
+    monkeypatch.setattr(FastAPIInstrumentor, "instrument_app", mock)
+    return mock
 
-    telemetry.setup_tracing(_build_app())
+
+@pytest.fixture
+def providers(monkeypatch: pytest.MonkeyPatch) -> list[TracerProvider]:
+    """Catch the global tracer provider, which can only be set once."""
+    caught: list[TracerProvider] = []
+    monkeypatch.setattr("opentelemetry.trace.set_tracer_provider", caught.append)
+    yield caught
+    for provider in caught:
+        provider.shutdown()
+
+
+def _tracing_enabled() -> bool:
+    return AppSettings().otel_enabled
+
+
+def test_tracing_is_disabled_by_default():
+    assert _tracing_enabled() is False
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("true", True), ("TRUE", True), ("1", True), ("false", False), ("0", False)],
+)
+def test_otel_enabled_is_parsed_like_the_other_booleans(monkeypatch, value, expected):
+    monkeypatch.setenv("OTEL_ENABLED", value)
+    assert _tracing_enabled() is expected
+
+
+def test_invalid_otel_enabled_stops_the_api(monkeypatch):
+    monkeypatch.setenv("OTEL_ENABLED", "maybe")
+    with pytest.raises(ValidationError):
+        AppSettings()
+
+
+def test_disabled_tracing_instruments_nothing(instrument, providers):
+    telemetry.setup_tracing(_build_app(), enabled=False)
 
     instrument.assert_not_called()
+    assert providers == []
 
 
-@pytest.mark.parametrize("value", ["true", "TRUE", " True "])
-def test_tracing_enabled_instruments_app_with_service_name(monkeypatch, value):
-    provider_holder = {}
-    instrument = MagicMock()
-    monkeypatch.setattr(FastAPIInstrumentor, "instrument_app", instrument)
-    monkeypatch.setattr(
-        "opentelemetry.trace.set_tracer_provider",
-        lambda provider: provider_holder.setdefault("provider", provider),
-    )
-    monkeypatch.setenv("OTEL_ENABLED", value)
-    monkeypatch.setenv("OTEL_SERVICE_NAME", "custom-service")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:1")
+def test_enabled_tracing_instruments_the_app(instrument, providers):
     app = _build_app()
 
-    telemetry.setup_tracing(app)
+    telemetry.setup_tracing(app, enabled=True)
 
-    instrument.assert_called_once_with(app)
-    provider = provider_holder["provider"]
-    assert provider.resource.attributes["service.name"] == "custom-service"
-    provider.shutdown()
-
-
-def test_tracing_uses_default_service_name(monkeypatch):
-    provider_holder = {}
-    monkeypatch.setattr(FastAPIInstrumentor, "instrument_app", MagicMock())
-    monkeypatch.setattr(
-        "opentelemetry.trace.set_tracer_provider",
-        lambda provider: provider_holder.setdefault("provider", provider),
+    instrument.assert_called_once_with(
+        app,
+        tracer_provider=providers[0],
+        excluded_urls=telemetry.HEALTH_PROBE_URL,
     )
-    monkeypatch.setenv("OTEL_ENABLED", "true")
-    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:1")
-
-    telemetry.setup_tracing(_build_app())
-
-    provider = provider_holder["provider"]
-    assert provider.resource.attributes["service.name"] == "kubeseal-webgui-api"
-    provider.shutdown()
 
 
-def test_instrumented_request_emits_span(monkeypatch):
-    """A request against an instrumented app produces a server span."""
+def test_default_service_name(instrument, providers):
+    telemetry.setup_tracing(_build_app(), enabled=True)
+
+    assert providers[0].resource.attributes["service.name"] == "kubeseal-webgui-api"
+
+
+def test_service_name_and_resource_attributes_from_environment(
+    monkeypatch, instrument, providers
+):
+    monkeypatch.setenv("OTEL_SERVICE_NAME", "custom-service")
+    monkeypatch.setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment=prod")
+
+    telemetry.setup_tracing(_build_app(), enabled=True)
+
+    attributes = providers[0].resource.attributes
+    assert attributes["service.name"] == "custom-service"
+    assert attributes["deployment.environment"] == "prod"
+
+
+@pytest.mark.parametrize(
+    "variable", ["OTEL_PYTHON_FASTAPI_EXCLUDED_URLS", "OTEL_PYTHON_EXCLUDED_URLS"]
+)
+def test_excluded_urls_from_environment_replace_the_default(
+    monkeypatch, instrument, providers, variable
+):
+    monkeypatch.setenv(variable, "/docs")
+
+    telemetry.setup_tracing(_build_app(), enabled=True)
+
+    assert instrument.call_args.kwargs["excluded_urls"] == "/docs"
+
+
+def _finished_spans(app: fastapi.FastAPI, *paths: str) -> list:
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
-    app = _build_app()
-
-    FastAPIInstrumentor.instrument_app(app, tracer_provider=provider)
+    FastAPIInstrumentor.instrument_app(
+        app, tracer_provider=provider, excluded_urls=telemetry.HEALTH_PROBE_URL
+    )
     try:
-        assert TestClient(app).get("/ping").status_code == 200
+        client = TestClient(app)
+        for path in paths:
+            assert client.get(path).status_code == 200
     finally:
         FastAPIInstrumentor.uninstrument_app(app)
+    return exporter.get_finished_spans()
 
-    spans = exporter.get_finished_spans()
-    assert any(span.attributes.get("http.route") == "/ping" for span in spans)
+
+def test_request_emits_a_server_span():
+    spans = _finished_spans(_build_app(), "/namespaces")
+
+    assert any(span.attributes.get("http.route") == "/namespaces" for span in spans)
+
+
+def test_health_probe_is_not_traced():
+    spans = _finished_spans(_build_app(), "/", "/?probe=1")
+
+    assert spans == ()

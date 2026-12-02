@@ -85,9 +85,12 @@ spec:
               value: {{ .Values.otel.serviceName | quote }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ required "otel.endpoint must be set when otel.enabled=true" .Values.otel.endpoint | quote }}
-            {{- if .Values.otel.extraHeaders }}
+            {{- with .Values.otel.headersSecret.name }}
             - name: OTEL_EXPORTER_OTLP_HEADERS
-              value: {{ .Values.otel.extraHeaders | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . | quote }}
+                  key: {{ required "otel.headersSecret.key must be set together with otel.headersSecret.name" $.Values.otel.headersSecret.key | quote }}
             {{- end }}
             {{- end }}
           ports:

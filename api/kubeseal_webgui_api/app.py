@@ -92,9 +92,9 @@ app.add_middleware(
 )
 # Added last so it is the outermost middleware and covers CORS responses too.
 app.add_middleware(RequestIdMiddleware)
-# Instrument last: Starlette makes the most recently added middleware the
-# outermost one, so spans cover the other middleware as well.
-setup_tracing(app)
+# Here, at import time: the instrumentation has to be in place before the
+# first request (the lifespan startup is one) builds the middleware stack.
+setup_tracing(app, enabled=settings.otel_enabled)
 
 
 @app.exception_handler(RequestValidationError)
