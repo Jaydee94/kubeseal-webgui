@@ -3,6 +3,18 @@
 
 <head>
   <meta charset="utf-8">
+  <!--
+    All URLs of the app are relative, so the page must be loaded from a path
+    that ends in "/": under https://example.com/kubeseal-webgui they would
+    resolve against https://example.com/. The UI's nginx redirects such
+    requests itself; this covers an ingress that strips the path prefix, where
+    nginx only sees "/".
+  -->
+  <script>
+    if (!location.pathname.endsWith('/') && !location.pathname.endsWith('/index.html')) {
+      location.replace(location.pathname + '/' + location.search + location.hash)
+    }
+  </script>
   <meta
     http-equiv="X-UA-Compatible"
     content="IE=edge"
@@ -15,13 +27,26 @@
     name="description"
     content="Modern web interface for Bitnami Sealed Secrets - Create and manage Kubernetes sealed secrets with an intuitive, beautiful UI"
   >
+  <!-- The blue of the logo; the dark variant is the same hue, darkened to sit on a dark UI. -->
   <meta
     name="theme-color"
-    content="#007bff"
+    content="#3d89d0"
+    media="(prefers-color-scheme: light)"
+  >
+  <meta
+    name="theme-color"
+    content="#24527e"
+    media="(prefers-color-scheme: dark)"
   >
   <link
     rel="icon"
-    href="/favicon.ico"
+    type="image/svg+xml"
+    href="./favicon.svg"
+  >
+  <link
+    rel="icon"
+    href="./favicon.ico"
+    sizes="32x32"
   >
   <title>
     Kubeseal WebGui - Sealed Secrets Management

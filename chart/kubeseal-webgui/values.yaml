@@ -1,4 +1,5 @@
 replicaCount: 1
+commonLabels: {}
 annotations: {}
 api:
   # The value of api.url should be set to the public-accessible http endpoint (ingress url or OpenShift route).
@@ -7,13 +8,38 @@ api:
   url: http://localhost:8080
   image:
     repository: ghcr.io/jaydee94/kubeseal-webgui/api
-    tag: 4.12.0
+    tag: 4.19.1
   environment: {}
   loglevel: "INFO"
+  ## Log output format of the API container: "text" or "json" (one JSON object per line).
+  logformat: "text"
+  # Additional volumeMounts of the api container, for volumes from
+  # extraVolumes. Example (a custom CA bundle):
+  # extraVolumeMounts:
+  #   - name: ca-bundle
+  #     mountPath: /etc/ssl/custom
+  #     readOnly: true
+  extraVolumeMounts: []
 ui:
+  # Additional volumeMounts of the ui container, for volumes from
+  # extraVolumes. Example (an own nginx server block; it replaces the one of
+  # the image, so keep it in step with ui/nginx-default.conf of the image
+  # version in use):
+  # extraVolumeMounts:
+  #   - name: nginx-server-block
+  #     mountPath: /etc/nginx/conf.d/default.conf
+  #     subPath: default.conf
+  #     readOnly: true
+  extraVolumeMounts: []
   image:
     repository: ghcr.io/jaydee94/kubeseal-webgui/ui
-    tag: 4.12.0
+    tag: 4.19.1
+  ipv6:
+    # The UI's nginx listens on IPv4 and IPv6. Set to false on nodes where
+    # IPv6 is disabled in the kernel (e.g. ipv6.disable=1): nginx cannot bind
+    # the IPv6 listener there and the ui container does not start. Needs a UI
+    # image newer than 4.17.0.
+    enabled: true
 image:
   pullPolicy: Always
 # Optionally provide image pull secrets for private registries.
@@ -27,13 +53,36 @@ fullnameOverride: ""
 displayName: ""
 # Optional feature flag to load existing SealedSecret keys from a namespace in the UI.
 enableExistingSealedSecretLoading: false
-# Set this value to specify a ServiceAccount that is allowed to list namespaces.
-# Leave empty to use the ServiceAccount shipped with this chart.
-# If you use a custom ServiceAccount, it must be able to list namespaces in your cluster.
+# The scope the UI starts with, and returns to on "Clear": "strict",
+# "namespace-wide" or "cluster-wide". Users can still pick another one for
+# each secret. Careful with "cluster-wide": a secret sealed with it can be
+# unsealed in any namespace, and a user who does not look at the scope seals
+# that way without noticing.
+defaultScope: strict
+# Let the UI offer the namespaces of the cluster to pick from. Set to false
+# where the API may not list namespaces (no cluster-wide RBAC, e.g. as an
+# OpenShift project admin): the namespace is then typed in, and the chart
+# leaves the "namespaces" rule out of its ClusterRole. Together with
+# enableExistingSealedSecretLoading=false it creates no ClusterRole or
+# ClusterRoleBinding at all.
+enableNamespaceListing: true
+# Set this value to use an existing ServiceAccount instead of the one shipped
+# with this chart (and its ClusterRole). Leave empty to use the chart's.
+# A custom ServiceAccount needs the permissions of the features in use:
+# "list" on namespaces for enableNamespaceListing=true, and "get"/"list" on
+# sealedsecrets.bitnami.com (in the namespaces used) for
+# enableExistingSealedSecretLoading=true.
 customServiceAccountName: ""
 affinity: {}
 tolerations: []
 nodeSelector: {}
+# Additional volumes of the pod, mounted with api.extraVolumeMounts and
+# ui.extraVolumeMounts. Example:
+# extraVolumes:
+#   - name: nginx-server-block
+#     configMap:
+#       name: my-nginx-server-block
+extraVolumes: []
 # Setup resources for the pod
 resources:
   limits:
@@ -80,6 +129,10 @@ ingress:
   annotations: {}
   ingressClassName: ""
   hostname: "kubeseal-webgui.example.com"
+  # Path the UI is served under, e.g. "/kubeseal-webgui" to share a hostname
+  # with another application. The prefix is passed on to the pod unchanged;
+  # set api.url to the full URL including the path (or to "").
+  path: "/"
   tls:
     enabled: false
     secretName: ""
@@ -88,6 +141,8 @@ ingress:
 route:
   enabled: false
   hostname: ""
+  # Path the UI is served under, see ingress.path.
+  path: "/"
   tls:
     enabled: true
     termination: edge
@@ -96,6 +151,29 @@ sealedSecrets:
   autoFetchCert: false
   controllerName: sealed-secrets-controller
   controllerNamespace: kube-system
+  ## Several clusters, each with the certificate of its own Sealed-Secrets
+  ## controller: a value sealed for one cluster cannot be unsealed in another.
+  ## The UI then offers a cluster selector (the first entry is preselected).
+  ## Leave empty to use "cert" below as the only cluster.
+  ##
+  ## Each entry has a "name" (lower case letters, digits and "-") and a "cert"
+  ## (PEM). "inCluster: true" marks the cluster this release runs in; at most
+  ## one entry can have it. Only for that one the UI can list namespaces and
+  ## load existing SealedSecrets; for all others the namespace is typed in.
+  ## Its "cert" can be left out with autoFetchCert=true: the certificate is
+  ## then fetched from the controller at start-up.
+  ##
+  ## certs:
+  ##   - name: acc
+  ##     inCluster: true
+  ##     cert: |
+  ##       -----BEGIN CERTIFICATE-----
+  ##       ...
+  ##   - name: prod
+  ##     cert: |
+  ##       -----BEGIN CERTIFICATE-----
+  ##       ...
+  certs: []
   ## Public Certificate of your Sealed-Secrets Controller.
   ## Login to your cluster with kubectl.
   ## Run kubeseal --fetch-cert --controller-name <your-sealed-secrets-controller> --controller-namespace <sealed-secrets-controller-namespace>

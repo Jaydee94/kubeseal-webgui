@@ -1,5 +1,10 @@
 [files]
 # Ignore files or directories
 extend-exclude = [
-    "chart/kubeseal-webgui/values.yaml"
+    "chart/kubeseal-webgui/values.yaml",
+    "chart/kubeseal-webgui/ci/clusters.yaml"
 ]
+
+[default]
+# Abbreviated commit hashes in backticks (`caf3184`) are not words.
+extend-ignore-re = ["`[0-9a-f]{7,40}`"]
