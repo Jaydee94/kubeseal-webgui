@@ -151,6 +151,9 @@ jobs:
           exit-code: '0'
           trivyignores: ${{ matrix.trivyignores }}
 
+      # Vulnerabilities are compared against the master baseline (differential).
+      # Secrets are NOT compared: a CRITICAL/HIGH secret in the PR image always
+      # fails, because a leaked key is never an acceptable "already there" state.
       - name: Fail on new CRITICAL/HIGH findings (PR vs. master)
         if: always() && github.event_name == 'pull_request'
         run: |
@@ -158,7 +161,9 @@ jobs:
           pr="trivy-pr-${{ matrix.name }}.json"
           base="trivy-base-${{ matrix.name }}.json"
           keys='[.Results[]? | .Vulnerabilities[]? | "\(.VulnerabilityID)|\(.PkgName)"] | unique'
-          detail='.Results[]? | .Vulnerabilities[]? | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (fixed: \(.FixedVersion // "n/a"))"'
+          # Exact match on both fields; the Match text of secrets is deliberately never printed.
+          detail='.Results[]? | .Vulnerabilities[]? | select(.VulnerabilityID == $id and .PkgName == $pkg) | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (fixed: \(.FixedVersion // "n/a"))"'
+          secret_detail='.Results[]? | .Target as $t | .Secrets[]? | "\(.Severity) \(.RuleID) \(.Title) in \($t)"'
 
           if [ ! -s "$pr" ]; then
             echo "::error::PR scan result $pr is missing; cannot evaluate the gate."
@@ -166,8 +171,8 @@ jobs:
           fi
 
           if [ -s "$base" ]; then
-            new=$(jq -n --slurpfile p "$pr" --slurpfile b "$base" \
-              "(\$p[0] | $keys) - (\$b[0] | $keys) | .[]" -r)
+            new=$(jq -r -n --slurpfile p "$pr" --slurpfile b "$base" \
+              "(\$p[0] | $keys) - (\$b[0] | $keys) | .[]")
             mode="new findings vs. master"
           else
             echo "::warning::Baseline image unavailable; falling back to strict gate (all findings count)."
@@ -175,24 +180,37 @@ jobs:
             mode="all findings (no baseline)"
           fi
 
+          secrets=$(jq -r "$secret_detail" "$pr" | sort -u)
+
           {
             echo "### Trivy gate (${{ matrix.name }}): $mode"
             if [ -n "$new" ]; then
               echo '```'
               echo "$new" | while IFS='|' read -r id pkg; do
-                jq -r --arg id "$id" --arg pkg "$pkg" \
-                  "$detail | select(contains(\$id) and contains(\$pkg))" "$pr" | sort -u
+                jq -r --arg id "$id" --arg pkg "$pkg" "$detail" "$pr" | sort -u
               done
               echo '```'
             else
-              echo "No new CRITICAL/HIGH findings."
+              echo "No new CRITICAL/HIGH vulnerabilities."
+            fi
+            if [ -n "$secrets" ]; then
+              echo "#### CRITICAL/HIGH secrets (strict, no baseline)"
+              echo '```'
+              echo "$secrets"
+              echo '```'
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+          rc=0
           if [ -n "$new" ]; then
             echo "::error::New CRITICAL/HIGH vulnerabilities introduced by this PR (see summary)."
-            exit 1
+            rc=1
           fi
+          if [ -n "$secrets" ]; then
+            echo "::error::CRITICAL/HIGH secrets found in the image (see summary)."
+            rc=1
+          fi
+          exit "$rc"
 
       - name: Upload Trivy scan report as artifact
         uses: actions/upload-artifact@v7
