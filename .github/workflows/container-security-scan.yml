@@ -38,6 +38,8 @@ jobs:
       contents: read
       security-events: write
       pull-requests: write
+      # Needed to pull the baseline image (:master) for the PR comparison below.
+      packages: read
 
     steps:
       - name: Checkout repository
@@ -86,9 +88,11 @@ jobs:
           severity: CRITICAL,HIGH,MEDIUM
           exit-code: '0'
 
+      # Push / tag / schedule runs: strict gate. Any CRITICAL/HIGH finding that is
+      # not covered by the per-image ignore file fails the run.
       - name: Run Trivy vulnerability scanner (CI gate)
         uses: aquasecurity/trivy-action@v0.36.0
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         with:
           image-ref: ${{ matrix.image }}:${{ github.sha }}
           format: table
@@ -99,6 +103,96 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: '1'
           trivyignores: ${{ matrix.trivyignores }}
+
+      # Pull request runs: only findings that are NEW compared to the image
+      # currently published from master fail the check. A CVE that was
+      # published after the last master build (and also affects master's image)
+      # must not turn every unrelated PR red; the scheduled/push scans above
+      # still gate master itself. If the baseline cannot be pulled, we fall
+      # back to the strict behaviour.
+      - name: Scan PR image (JSON, CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.36.0
+        if: always() && github.event_name == 'pull_request'
+        with:
+          image-ref: ${{ matrix.image }}:${{ github.sha }}
+          format: json
+          output: trivy-pr-${{ matrix.name }}.json
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+          trivyignores: ${{ matrix.trivyignores }}
+
+      - name: Log in to ghcr.io (same-repo PRs only)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull baseline image (master)
+        id: baseline
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}"
+          docker pull "ghcr.io/${repo}/${{ matrix.name }}:master"
+          echo "ref=ghcr.io/${repo}/${{ matrix.name }}:master" >> "$GITHUB_OUTPUT"
+
+      - name: Scan baseline image (JSON, CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@v0.36.0
+        if: github.event_name == 'pull_request' && steps.baseline.outcome == 'success'
+        with:
+          image-ref: ${{ steps.baseline.outputs.ref }}
+          format: json
+          output: trivy-base-${{ matrix.name }}.json
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+          trivyignores: ${{ matrix.trivyignores }}
+
+      - name: Fail on new CRITICAL/HIGH findings (PR vs. master)
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          pr="trivy-pr-${{ matrix.name }}.json"
+          base="trivy-base-${{ matrix.name }}.json"
+          keys='[.Results[]? | .Vulnerabilities[]? | "\(.VulnerabilityID)|\(.PkgName)"] | unique'
+          detail='.Results[]? | .Vulnerabilities[]? | "\(.Severity) \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (fixed: \(.FixedVersion // "n/a"))"'
+
+          if [ ! -s "$pr" ]; then
+            echo "::error::PR scan result $pr is missing; cannot evaluate the gate."
+            exit 1
+          fi
+
+          if [ -s "$base" ]; then
+            new=$(jq -n --slurpfile p "$pr" --slurpfile b "$base" \
+              "(\$p[0] | $keys) - (\$b[0] | $keys) | .[]" -r)
+            mode="new findings vs. master"
+          else
+            echo "::warning::Baseline image unavailable; falling back to strict gate (all findings count)."
+            new=$(jq -r "$keys | .[]" "$pr")
+            mode="all findings (no baseline)"
+          fi
+
+          {
+            echo "### Trivy gate (${{ matrix.name }}): $mode"
+            if [ -n "$new" ]; then
+              echo '```'
+              echo "$new" | while IFS='|' read -r id pkg; do
+                jq -r --arg id "$id" --arg pkg "$pkg" \
+                  "$detail | select(contains(\$id) and contains(\$pkg))" "$pr" | sort -u
+              done
+              echo '```'
+            else
+              echo "No new CRITICAL/HIGH findings."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$new" ]; then
+            echo "::error::New CRITICAL/HIGH vulnerabilities introduced by this PR (see summary)."
+            exit 1
+          fi
 
       - name: Upload Trivy scan report as artifact
         uses: actions/upload-artifact@v7

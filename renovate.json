@@ -3,6 +3,12 @@
   "extends": ["config:recommended"],
   "timezone": "Europe/Berlin",
   "schedule": ["before 6am"],
+  "vulnerabilityAlerts": {
+    "description": "Security fixes get a PR right away, ignoring the schedule and the release-age delay below.",
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
   "packageRules": [
     {
       "description": "Merge minor and patch updates automatically once all CI checks are green. Major updates and digest updates stay manual.",
@@ -10,6 +16,11 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false
+    },
+    {
+      "description": "Wait a few days before adopting freshly published npm/PyPI releases (protects against compromised or yanked releases). Security updates are exempt, see vulnerabilityAlerts.",
+      "matchDatasources": ["npm", "pypi"],
+      "minimumReleaseAge": "3 days"
     },
     {
       "matchCategories": ["docker"],
@@ -20,6 +31,13 @@
       "matchUpdateTypes": ["digest"],
       "automerge": false,
       "commitMessageTopic": "{{depName}} digest"
+    },
+    {
+      "description": "Chainguard base image digests carry the CVE fixes. Merge them once all CI checks (E2E tests, Trivy gate) are green so the images do not go stale.",
+      "matchManagers": ["dockerfile"],
+      "matchUpdateTypes": ["digest"],
+      "matchPackageNames": ["cgr.dev/chainguard/**"],
+      "automerge": true
     },
     {
       "description": "The Python builder (latest-dev) and runtime (latest) images in Dockerfile.api must move together: compiled wheels are tied to one CPython minor version.",
@@ -46,13 +64,17 @@
       "enabled": false
     },
     {
+      "description": "Group minor/patch updates only; major updates get their own PR so one breaking package does not block the whole group.",
       "matchManagers": ["poetry"],
       "matchFileNames": ["api/**"],
+      "matchUpdateTypes": ["minor", "patch"],
       "groupName": "api dependencies"
     },
     {
+      "description": "Group minor/patch updates only; major updates get their own PR so one breaking package does not block the whole group.",
       "matchManagers": ["npm"],
       "matchFileNames": ["ui/**"],
+      "matchUpdateTypes": ["minor", "patch"],
       "groupName": "ui dependencies"
     },
     {
