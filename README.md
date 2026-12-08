@@ -54,6 +54,8 @@ and certificate options.
 - [Helm chart README](chart/kubeseal-webgui/README.md) — chart-specific TL;DR.
 - [Security policy](SECURITY.md) — supported versions and how to report a
   vulnerability.
+- [Releases and updates](docs/releases.md) — weekly patch release cadence,
+  what is in a patch release, and how to update.
 - [Release history and upgrade notes](https://github.com/Jaydee94/kubeseal-webgui/releases) —
   every version is documented as a GitHub Release.
 

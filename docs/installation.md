@@ -203,6 +203,13 @@ curl http://localhost:8080/
 
 If you enabled an ingress or route, open the configured hostname in a browser.
 
+## Upgrading
+
+New versions are released regularly, usually a small patch release every
+Sunday. Re-run `helm upgrade` with the same values file to update; see
+[releases.md](releases.md) for what a patch release contains, how to read the
+release notes, and how to pin or roll back a version.
+
 ## Uninstalling
 
 ```bash
