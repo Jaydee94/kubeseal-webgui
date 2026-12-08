@@ -9,6 +9,10 @@
 | 2.x.x   | :x:                |
 | 1.x.x   | :x:                |
 
+Fixes ship in new releases and are not backported. Patch
+releases are published weekly and include updated dependencies and base
+images; see [docs/releases.md](docs/releases.md).
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in this project, please report it responsibly.

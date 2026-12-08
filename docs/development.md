@@ -209,3 +209,4 @@ GitHub Actions workflows live under
 - `helm-release.yml`: package and push the Helm chart to GHCR on release.
 - `semantic-release.yml`: derive the next version and create a GitHub Release
   from Conventional Commit messages (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+  Runs every Sunday; the user-facing description is in [releases.md](releases.md).
