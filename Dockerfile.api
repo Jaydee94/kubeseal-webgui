@@ -43,7 +43,7 @@ RUN apt-get update && \
 # CPython minor version. Renovate updates both python digests together in one
 # PR (see renovate.json), and the smoke test in the runtime stage fails the
 # build if they ever drift apart.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:0461311b06035fef2d92e12f8464bb7350f58ce0b733659b76978b4775e3ca8a AS build
+FROM cgr.dev/chainguard/python:latest-dev@sha256:31e048dfefad236c903030b3027879d53e8ebd8eea07fd0cf8dd259c680cf8bc AS build
 
 # Build stage only (discarded): the image defaults to the nonroot user, which
 # cannot create /opt/deps. The runtime stage below keeps the nonroot default.
@@ -57,7 +57,7 @@ RUN pip install --no-cache-dir --no-compile --target=/opt/deps ./src
 # --- Runtime -------------------------------------------------------------------
 # No shell, no package manager, runs as uid 65532 (nonroot). ENTRYPOINT is
 # /usr/bin/python, so CMD only carries the interpreter arguments.
-FROM cgr.dev/chainguard/python:latest@sha256:d8ff1d44bbfbff05a16cddf89034db28b13ad4a53ff9064b131f543970adec96
+FROM cgr.dev/chainguard/python:latest@sha256:1b04591af5f86d2919b4b065c74d34ad17f95d2fbc1d427a00d3716a9b2c1741
 
 ARG APP_PATH="/kubeseal-webgui"
 ARG APP_PORT=5000
