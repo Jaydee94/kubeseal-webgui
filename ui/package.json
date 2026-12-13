@@ -1,6 +1,6 @@
 {
   "name": "kubeseal-webgui",
-  "version": "4.19.2",
+  "version": "4.19.3",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
