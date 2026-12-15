@@ -337,7 +337,32 @@ SEEDED_RANDOM = """
 def open_namespace_list(page: Page) -> list[str]:
     page.click("input#namespaceSelection")
     page.wait_for_selector(".v-list-item-title")
-    return page.locator(".v-list-item-title").all_inner_texts()
+    namespace_list = page.locator(".v-overlay .v-list")
+    names = page.locator(".v-list-item-title").all_inner_texts()
+
+    # Jump to the end first: the virtual list may remove entries that were
+    # rendered in the opening viewport.
+    namespace_list.evaluate("list => list.scrollTop = list.scrollHeight")
+    page.wait_for_timeout(50)
+    names = list(dict.fromkeys(names + page.locator(
+        ".v-overlay .v-list-item-title"
+    ).all_inner_texts()))
+
+    for _ in range(20):
+        namespace_list.evaluate(
+            "list => list.scrollTop = list.scrollTop + list.clientHeight"
+        )
+        page.wait_for_timeout(20)
+        names = list(dict.fromkeys(names + page.locator(
+            ".v-overlay .v-list-item-title"
+        ).all_inner_texts()))
+        if namespace_list.evaluate(
+            "list => list.scrollTop + list.clientHeight >= list.scrollHeight"
+        ):
+            break
+    namespace_list.evaluate("list => list.scrollTop = 0")
+    page.wait_for_timeout(20)
+    return names
 
 
 def reopen_namespace_list(page: Page) -> list[str]:
