@@ -1,5 +1,5 @@
 apiVersion: v2
 name: kubeseal-webgui
 description: A Helm chart for installing kubeseal-webgui
-version: 6.3.5
-appVersion: 4.19.3
+version: 6.3.6
+appVersion: 4.19.4
