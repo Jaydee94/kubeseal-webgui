@@ -10,7 +10,7 @@
 # image digest above is pinned. Security patching for the tools this stage
 # actually uses (curl, ca-certificates) flows through Renovate bumping that
 # pinned digest instead.
-FROM --platform=$BUILDPLATFORM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS deps
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS deps
 
 ARG KUBESEAL_VERSION=0.41.2
 ARG TARGETARCH
