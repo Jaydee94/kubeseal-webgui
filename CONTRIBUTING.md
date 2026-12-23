@@ -73,7 +73,7 @@ Before requesting review, make sure:
 
 - [ ] Tests pass locally (`poetry run pytest -m "not cluster and not container"`
       for the API, `npm test` for the UI).
-- [ ] Linters are clean (`ruff`, `black`, `isort`, `mypy` for the API;
+- [ ] Linters are clean (`ruff`, `mypy` for the API;
       `npm run lint:check` and `npm run format:check` for the UI).
 - [ ] If you changed behavior, you updated the relevant page in `docs/`.
 - [ ] If you changed Helm values, you updated

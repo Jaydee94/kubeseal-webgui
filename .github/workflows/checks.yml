@@ -43,11 +43,8 @@ jobs:
       - name: ruff
         run: poetry run ruff check .
 
-      - name: black
-        run: poetry run black --check .
-
-      - name: isort
-        run: poetry run isort --check .
+      - name: ruff format
+        run: poetry run ruff format --check .
 
       - name: mypy
         run: poetry run mypy kubeseal_webgui_api
@@ -69,7 +66,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: ESLint
         run: npm run lint:check

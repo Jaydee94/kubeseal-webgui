@@ -75,12 +75,11 @@ fail outside of their environment.
 
 ```bash
 poetry run ruff check .
-poetry run black --check .
-poetry run isort --check .
+poetry run ruff format --check .
 poetry run mypy kubeseal_webgui_api
 ```
 
-`ruff`, `black`, `isort`, and `mypy` are configured in `pyproject.toml`.
+`ruff` (linter, import order and formatter) and `mypy` are configured in `pyproject.toml`.
 
 ## UI (Vue 3 / Vite)
 
@@ -195,7 +194,7 @@ After the script finishes, the UI is reachable at
 GitHub Actions workflows live under
 [`.github/workflows/`](../.github/workflows/). The most relevant ones are:
 
-- `checks.yml`: API (ruff, black, isort, mypy, unit tests) and UI (ESLint,
+- `checks.yml`: API (ruff, mypy, unit tests) and UI (ESLint,
   Prettier, unit tests, production build) checks on every pull request.
 - `frontend-tests.yml`: UI end-to-end tests (Playwright).
 - `kind.yaml`: end-to-end test on a KinD cluster (its own inline steps,

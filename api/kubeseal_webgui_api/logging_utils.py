@@ -26,10 +26,6 @@ _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 request_id_var: ContextVar[str] = ContextVar("request_id", default=NO_REQUEST_ID)
 
 
-def get_request_id() -> str:
-    return request_id_var.get()
-
-
 class RequestIdMiddleware:
     """Give every HTTP request an id that shows up in all of its log lines.
 
@@ -69,7 +65,7 @@ class RequestIdFilter(logging.Filter):  # skipcq: PY-A6006
     """Expose the current request id to formatters as ``%(request_id)s``."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        record.request_id = get_request_id()
+        record.request_id = request_id_var.get()
         return True
 
 

@@ -27,8 +27,7 @@ def encrypt(data: Data) -> list[KeyValuePair]:
         )
     except (KeyError, ValueError) as e:
         LOGGER.warning(
-            "Rejected sealing request for secret %r in namespace %r "
-            "of cluster %r: %s",
+            "Rejected sealing request for secret %r in namespace %r of cluster %r: %s",
             data.name,
             data.namespace,
             data.cluster,
@@ -47,8 +46,7 @@ def encrypt(data: Data) -> list[KeyValuePair]:
         ) from None
 
     LOGGER.info(
-        "Sealed %d key(s) %s of secret %r in namespace %r with scope '%s' "
-        "in %.0f ms.",
+        "Sealed %d key(s) %s of secret %r in namespace %r with scope '%s' in %.0f ms.",
         len(sealed_secrets),
         [sealed_secret.key for sealed_secret in sealed_secrets],
         data.name,
@@ -70,12 +68,8 @@ def loggable_reason(error: Exception) -> str:
     return str(error).encode("unicode_escape").decode("ascii")
 
 
-def is_blank(value: str | None) -> bool:
-    return value is None or value.strip() == ""
-
-
 def require_given(field_name: str, value: str | None) -> None:
-    if is_blank(value):
+    if not value or not value.strip():
         raise ValueError(f"{field_name} was not given")
 
 

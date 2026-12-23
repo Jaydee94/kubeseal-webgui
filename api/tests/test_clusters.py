@@ -13,7 +13,7 @@ from kubeseal_webgui_api.clusters import (
     ClusterConfigError,
     cert_fingerprint,
     get_cluster,
-    parse_clusters,
+    get_clusters,
 )
 from kubeseal_webgui_api.routers.kubeseal import build_kubeseal_command, seal_secrets
 from kubeseal_webgui_api.routers.models import Scope, Secret
@@ -83,14 +83,14 @@ def test_an_unknown_cluster_is_an_error_naming_the_known_ones(clusters_file):
 @pytest.mark.parametrize(
     ("document", "message"),
     [
-        ([], "non-empty"),
-        ({"name": "a"}, "non-empty"),
-        (["a"], "not an object"),
-        ([{"cert": "/c.pem"}], "needs a 'name'"),
-        ([{"name": "Prod", "cert": "/c.pem"}], "needs a 'name'"),
-        ([{"name": "../x", "cert": "/c.pem"}], "needs a 'name'"),
+        ([], "at least 1 item"),
+        ({"name": "a"}, "valid array"),
+        (["a"], "Cluster"),
+        ([{"cert": "/c.pem"}], r"0\.name\s+Field required"),
+        ([{"name": "Prod", "cert": "/c.pem"}], "lower case letters"),
+        ([{"name": "../x", "cert": "/c.pem"}], "lower case letters"),
         ([{"name": "a"}], "needs a 'cert'"),
-        ([{"name": "a", "cert": "/c.pem", "inCluster": "yes"}], "true or false"),
+        ([{"name": "a", "cert": "/c.pem", "inCluster": "yes"}], "valid boolean"),
         (
             [{"name": "a", "cert": "/a.pem"}, {"name": "a", "cert": "/b.pem"}],
             "duplicate cluster names: a",
@@ -104,9 +104,10 @@ def test_an_unknown_cluster_is_an_error_naming_the_known_ones(clusters_file):
         ),
     ],
 )
-def test_invalid_cluster_documents_are_rejected(document, message):
+def test_invalid_cluster_documents_are_rejected(clusters_file, document, message):
+    clusters_file(document)
     with pytest.raises(ClusterConfigError, match=message):
-        parse_clusters(document)
+        get_clusters()
 
 
 def test_a_broken_clusters_file_stops_the_start(clusters_file):

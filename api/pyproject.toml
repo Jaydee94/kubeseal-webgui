@@ -18,22 +18,14 @@ pydantic-settings = ">=2.14.1"
 starlette = ">=1.0.0"
 
 [tool.poetry.group.dev.dependencies]
-black = ">=26.3.1"
 pytest = ">=9.0.3"
-isort = ">=8.0.1"
-pytest-cov = ">=7.1.0"
 mypy = ">=2.1.0"
 httpx = ">=0.28.1"
 ruff = ">=0.15.13"
-playwright = ">=1.59.0"
-pytest-playwright = ">=0.7.2"
 
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
-
-[tool.isort]
-profile = "black"
 
 [tool.ruff]
 line-length = 88
@@ -44,6 +36,7 @@ target-version = "py311"
 ignore = ["SIM108"]
 extend-select = [
   "F",
+  "I",
   "C90",
   "N",
   "ANN",
