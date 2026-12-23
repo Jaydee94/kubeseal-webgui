@@ -217,14 +217,17 @@ does not pick up. If `helm upgrade` changes only such a value, restart the pod
 yourself:
 
 ```bash
-kubectl rollout restart deployment -n kubeseal-webgui -l app=kubeseal-webgui
+kubectl rollout restart deployment -n <namespace> -l release=<release-name>
 ```
 
 This applies to `sealedSecrets.cert`, `displayName`, `defaultScope`,
 `enableNamespaceListing`, `enableExistingSealedSecretLoading`, `api.loglevel`
 and `api.logformat`. It matters most for `sealedSecrets.cert`: without the
 restart the API keeps sealing with the old certificate, and no error is shown.
-A changed `sealedSecrets.certs` restarts the pod by itself.
+
+`sealedSecrets.cert` is only used when `sealedSecrets.autoFetchCert` is `false`
+and `sealedSecrets.certs` is empty; otherwise changing it has no effect. A
+changed `sealedSecrets.certs` restarts the pod by itself.
 
 With `sealedSecrets.autoFetchCert=true` the certificate is fetched at start-up,
 so the same command also fetches a new one.
