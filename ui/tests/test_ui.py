@@ -324,16 +324,6 @@ def test_page_has_one_heading_and_icons(page: Page):
     assert page.request.get("/favicon.svg").ok
 
 
-# Makes the made-up namespace list of the dev server the same on every load.
-SEEDED_RANDOM = """
-    let seed = 42;
-    Math.random = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-    };
-"""
-
-
 def open_namespace_list(page: Page) -> list[str]:
     page.click("input#namespaceSelection")
     page.wait_for_selector(".v-list-item-title")
@@ -395,7 +385,6 @@ def favorite_names(page: Page) -> list[str]:
 
 
 def test_favorite_namespaces_are_listed_first_and_remembered(page: Page):
-    page.add_init_script(SEEDED_RANDOM)
     page.goto("/")
     page.wait_for_selector("input#namespaceSelection")
     names = open_namespace_list(page)
@@ -444,7 +433,6 @@ def test_favorite_namespaces_are_listed_first_and_remembered(page: Page):
 
 
 def test_open_list_follows_a_new_favorite_to_the_top(page: Page):
-    page.add_init_script(SEEDED_RANDOM)
     page.goto("/")
     page.wait_for_selector("input#namespaceSelection")
     names = open_namespace_list(page)
@@ -461,7 +449,6 @@ def test_open_list_follows_a_new_favorite_to_the_top(page: Page):
 
 
 def test_favorite_toggle_works_with_the_keyboard(page: Page):
-    page.add_init_script(SEEDED_RANDOM)
     page.goto("/")
     page.wait_for_selector("input#namespaceSelection")
     names = open_namespace_list(page)
@@ -2933,7 +2920,6 @@ def test_enter_selects_the_first_match_of_the_namespace_filter(app_page: Page):
 
 
 def test_enter_selects_a_namespace_not_a_heading_with_favorites(page: Page):
-    page.add_init_script(SEEDED_RANDOM)
     page.goto("/")
     page.wait_for_selector("input#namespaceSelection")
     names = open_namespace_list(page)
@@ -2970,7 +2956,6 @@ def test_enter_selects_a_namespace_not_a_heading_with_favorites(page: Page):
 
 
 def test_filtered_namespace_list_has_no_dangling_headings(page: Page):
-    page.add_init_script(SEEDED_RANDOM)
     page.goto("/")
     page.wait_for_selector("input#namespaceSelection")
     names = open_namespace_list(page)
