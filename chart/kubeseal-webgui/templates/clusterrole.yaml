@@ -15,8 +15,10 @@ rules:
   resources: ["namespaces"]
   verbs: ["list"]
 {{- end }}
+{{- if include "kubeseal-webgui.sealedSecretLoading" . }}
 - apiGroups: ["bitnami.com"]
   resources: ["sealedsecrets"]
   verbs: ["get", "list"]
+{{- end }}
 {{- end }}
 

@@ -201,6 +201,8 @@ jobs:
         run: |
           curl -f http://$(hostname -f):80/namespaces
           curl -f http://$(hostname -f):80/config
+          # not readable without enableExistingSealedSecretLoading
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://$(hostname -f):80/sealed-secrets/kube-system")" = 500
           echo '{"secret": "a","namespace": "kube-system","scope": "strict","secrets": [{"key": "a","value": "YQ=="},{"key": "b","value": "Yw=="}]}' \
           | curl -f -H 'content-type: application/json' -X POST --data @- http://$(hostname -f):80/secrets
       - name: Test Secrets
@@ -287,6 +289,7 @@ jobs:
             --namespace kubeseal-webgui \
             --set api.image.tag=snapshot \
             --set api.url="${BASE}" \
+            --set enableExistingSealedSecretLoading=true \
             --set autoFetchCertResources=null \
             --set image.pullPolicy=Never \
             --set ingress.enabled=true \
