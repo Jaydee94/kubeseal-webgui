@@ -26,12 +26,13 @@ http_client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
-def _reset_cluster_config(monkeypatch) -> Iterator[None]:
-    monkeypatch.setattr(kubernetes_utils._state, "config_loaded", False)
+def _reset_cluster_config() -> Iterator[None]:
+    kubernetes_utils.ensure_incluster_config.cache_clear()
     saved_default = client.Configuration._default
     client.Configuration.set_default(None)
     yield
     client.Configuration.set_default(saved_default)
+    kubernetes_utils.ensure_incluster_config.cache_clear()
 
 
 @pytest.fixture
@@ -42,14 +43,14 @@ def original_resolvers(monkeypatch):
     )
 
 
-def fake_loader(monkeypatch, token_key: str) -> list[int]:
-    """Replace load_incluster_config; it stores a token under `token_key`."""
+def fake_loader(monkeypatch) -> list[int]:
+    """Replace load_incluster_config; it stores a token."""
     calls: list[int] = []
 
     def load() -> None:
         calls.append(len(calls) + 1)
         configuration = client.Configuration()
-        configuration.api_key[token_key] = f"bearer token-{len(calls)}"
+        configuration.api_key["BearerToken"] = f"bearer token-{len(calls)}"
         client.Configuration.set_default(configuration)
 
     monkeypatch.setattr(kubernetes_utils.config, "load_incluster_config", load)
@@ -64,25 +65,13 @@ def current_token() -> str:
 
 
 def test_cluster_config_is_loaded_once(monkeypatch):
-    calls = fake_loader(monkeypatch, "BearerToken")
+    calls = fake_loader(monkeypatch)
 
     for _ in range(3):
         kubernetes_utils.ensure_incluster_config()
 
     assert calls == [1]
     assert current_token() == "bearer token-1"
-
-
-def test_client_that_needs_the_token_fix_is_reloaded_every_time(monkeypatch):
-    # Such a client refreshes rotated tokens only under 'authorization'.
-    calls = fake_loader(monkeypatch, "authorization")
-
-    kubernetes_utils.ensure_incluster_config()
-    assert current_token() == "bearer token-1"
-    kubernetes_utils.ensure_incluster_config()
-
-    assert calls == [1, 2]
-    assert current_token() == "bearer token-2"
 
 
 def test_failed_load_is_retried(monkeypatch):
@@ -136,7 +125,6 @@ def test_rotated_service_account_token_is_picked_up_after_one_load(
     Clock.skew = datetime.timedelta(minutes=2)
     kubernetes_utils.ensure_incluster_config()
 
-    assert kubernetes_utils._state.config_loaded is True
     assert current_token() == "bearer second-token"
     # API objects are created per request and must see the new token as well
     api_configuration = client.CoreV1Api().api_client.configuration
@@ -265,13 +253,14 @@ def test_sealed_secret_resolver_warns_about_an_unusable_response(
 
 def test_mock_mode_is_decided_per_request(monkeypatch, original_resolvers):
     monkeypatch.setattr(settings, "mock_enabled", True)
-    monkeypatch.setattr(settings, "mock_namespace_count", 5)
 
     namespaces = http_client.get("/namespaces")
     sealed_secrets = http_client.get("/sealed-secrets/team-a")
 
     assert namespaces.status_code == 200
-    assert 1 <= len(namespaces.json()) <= 5
+    assert namespaces.json()
+    # stable, so that a picked namespace is still there after a reload
+    assert http_client.get("/namespaces").json() == namespaces.json()
     assert sealed_secrets.status_code == 200
     assert [item["name"] for item in sealed_secrets.json()] == [
         "team-a-app-secrets",

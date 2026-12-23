@@ -18,7 +18,6 @@ SETTINGS_ENV_NAMES = [
     "KUBESEAL_CONTROLLER_NAMESPACE",
     "KUBESEAL_CONTROLLER_NAME",
     "MOCK_ENABLED",
-    "MOCK_NAMESPACE_COUNT",
     "ORIGIN_URL",
 ]
 
@@ -59,7 +58,6 @@ def test_settings_defaults(clean_env):
     assert settings.kubeseal_controller_namespace == "sealed-secrets"
     assert settings.kubeseal_controller_name == "sealed-secrets-controller"
     assert settings.mock_enabled is False
-    assert settings.mock_namespace_count == 120
     assert settings.origin_url == "http://localhost:8080"
 
 

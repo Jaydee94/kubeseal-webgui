@@ -10,7 +10,7 @@ packages = [{ include = "kubeseal_webgui_api" }]
 [tool.poetry.dependencies]
 python = ">=3.11,<4.0"
 PyYAML = ">=6.0.3"
-kubernetes = ">=35.0.0"
+kubernetes = ">=36.0.3"
 fastapi = ">=0.136.1"
 uvicorn = ">=0.47.0"
 pydantic = ">=2.13.4"
