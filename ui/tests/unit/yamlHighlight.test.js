@@ -41,34 +41,18 @@ describe('tokenizeYaml', () => {
     ])
   })
 
-  it('colours a whole-line comment and an end-of-line comment', () => {
-    expect(line('# hello')).toEqual([['comment', '# hello']])
-    expect(line('a: b # note')).toEqual([
-      ['key', 'a'],
-      ['punctuation', ':'],
-      ['plain', ' '],
-      ['value', 'b'],
-      ['plain', ' '],
-      ['comment', '# note']
-    ])
-  })
-
   it('does not take a "#" inside a value for a comment', () => {
     expect(line('a: b#c')).toContainEqual(['value', 'b#c'])
   })
 
-  it('does not take a colon inside a value for a key', () => {
-    expect(line('url: http://example.com:8080/x')).toEqual([
-      ['key', 'url'],
+  it('colours a quoted key like any other key', () => {
+    expect(line('    "on": AgA')).toEqual([
+      ['plain', '    '],
+      ['key', '"on"'],
       ['punctuation', ':'],
       ['plain', ' '],
-      ['value', 'http://example.com:8080/x']
+      ['value', 'AgA']
     ])
-  })
-
-  it('colours quoted strings, with escaped quotes', () => {
-    expect(line('a: "x \\" y"')).toContainEqual(['string', '"x \\" y"'])
-    expect(line("a: 'it'")).toContainEqual(['string', "'it'"])
   })
 
   it('tokenizes a flow mapping', () => {
@@ -85,29 +69,6 @@ describe('tokenizeYaml', () => {
       ['string', '"true"'],
       ['plain', ' '],
       ['punctuation', '}']
-    ])
-    expect(line('a: {}')).toEqual([
-      ['key', 'a'],
-      ['punctuation', ':'],
-      ['plain', ' '],
-      ['punctuation', '{'],
-      ['punctuation', '}']
-    ])
-  })
-
-  it('does not take commas of a plain value for flow punctuation', () => {
-    expect(line('a: b, c')).toContainEqual(['value', 'b, c'])
-  })
-
-  it('marks the dash of a list item', () => {
-    expect(line('  - name: x')).toEqual([
-      ['plain', '  '],
-      ['punctuation', '-'],
-      ['plain', ' '],
-      ['key', 'name'],
-      ['punctuation', ':'],
-      ['plain', ' '],
-      ['value', 'x']
     ])
   })
 

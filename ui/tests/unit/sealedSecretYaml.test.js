@@ -92,6 +92,44 @@ describe('renderSealedSecretYaml', () => {
     ])
   })
 
+  it.each([
+    'on',
+    'No',
+    'y',
+    'null',
+    '0123',
+    '1.50',
+    '1e3',
+    '0x1F',
+    '-1',
+    '.5',
+    '.inf',
+    '2024',
+    '-',
+    '-_0'
+  ])('quotes %s, which YAML would not read as text', (name) => {
+    const yaml = renderSealedSecretYaml({
+      name,
+      namespace: name,
+      scope: 'strict',
+      entries: [{ key: name, value: 'AgA' }]
+    })
+
+    expect(yaml).toContain(`  name: "${name}"\n`)
+    expect(yaml).toContain(`  namespace: "${name}"\n`)
+    expect(yaml).toContain(`    "${name}": AgA`)
+  })
+
+  it.each(['.dockerconfigjson', '.env', 'tls.key', 'API_KEY', 'online', 'nullable', '-a', '_a'])(
+    'leaves %s unquoted',
+    (key) => {
+      const entries = [{ key, value: 'AgA' }]
+      const yaml = renderSealedSecretYaml({ name: 'n1', namespace: 'ns', scope: 'strict', entries })
+      expect(yaml).toContain(`    ${key}: AgA`)
+      expect(yaml).toContain('  name: n1\n')
+    }
+  )
+
   it('ends with an empty encryptedData block when there are no entries', () => {
     const yaml = renderSealedSecretYaml({
       name: 'n',

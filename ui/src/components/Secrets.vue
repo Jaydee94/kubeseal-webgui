@@ -527,16 +527,11 @@ async function loadClusters() {
 }
 
 // A value picked from the cluster list is not valid as free text and vice
-// versa, so start from an empty field whenever the mode changes.
-watch(newNamespace, () => {
-  namespaceName.value = ''
-  additionalNamespaces.value = []
-})
-
-// Switching between the cluster of the API (a list) and another one (typed in)
-// changes the mode of the field, like the checkbox above. Only a real change
-// of the mode clears it: a name typed in as a new namespace is still typed in
-// when the namespaces turn out not to be listed (e.g. while config.json loads).
+// versa, so start from an empty field whenever the mode changes: by the
+// checkbox, or by switching between the cluster of the API (a list) and
+// another one (typed in). Only a real change of the mode clears it: a name
+// typed in as a new namespace is still typed in when the namespaces turn out
+// not to be listed (e.g. while config.json loads).
 watch(freeTextNamespace, () => {
   namespaceName.value = ''
   additionalNamespaces.value = []

@@ -1,5 +1,5 @@
 import { defineComponent, h } from 'vue'
-import { TOKEN_PLAIN, tokenizeYaml } from '@/utils/yamlHighlight'
+import { tokenizeYaml } from '@/utils/yamlHighlight'
 
 /**
  * `<code>` with the YAML text coloured. The text is built from text nodes and
@@ -22,7 +22,7 @@ export default defineComponent({
         if (index > 0) children.push('\n')
         for (const token of line) {
           children.push(
-            token.type === TOKEN_PLAIN
+            token.type === 'plain'
               ? token.text
               : h('span', { class: `yaml-${token.type}` }, token.text)
           )
