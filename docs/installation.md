@@ -137,15 +137,20 @@ helm install kubeseal-webgui \
   --set sealedSecrets.controllerNamespace=kube-system
 ```
 
-The API container fetches the certificate from the controller on startup. The
-chart's `ClusterRole` already grants the permissions needed to talk to the
-controller. Make sure `controllerName` and `controllerNamespace` match the
-actual deployment of your Sealed Secrets controller.
+The API container fetches the certificate from the controller on startup. Make
+sure `controllerName` and `controllerNamespace` match the actual deployment of
+your Sealed Secrets controller.
+
+This needs `get` on the controller's Service and on its `services/proxy`. The
+Sealed Secrets chart grants both to all authenticated accounts by default
+(`rbac.serviceProxier`); this chart does not grant them. If you have narrowed
+that down, add the ServiceAccount of kubeseal-webgui to
+`rbac.serviceProxier.subjects`, or use option B. Without access the API does
+not start.
 
 ### Option B: Provide the certificate manually
 
-If you cannot grant the cluster-wide RBAC required by auto-fetch, fetch the
-certificate yourself and pass it inline:
+If the API may not access the controller, fetch the certificate yourself and pass it inline:
 
 ```bash
 kubeseal --fetch-cert \
@@ -159,7 +164,7 @@ helm install kubeseal-webgui \
   --set-file sealedSecrets.cert=kubeseal-cert.pem
 ```
 
-The chart renders the certificate into a Secret mounted at
+The chart renders the certificate into a ConfigMap mounted at
 `/kubeseal-webgui/cert/kubeseal-cert.pem` inside the API container.
 
 ### Several clusters
