@@ -210,6 +210,25 @@ Sunday. Re-run `helm upgrade` with the same values file to update; see
 [releases.md](releases.md) for what a patch release contains, how to read the
 release notes, and how to pin or roll back a version.
 
+### Changing values without a new version
+
+Most settings reach the containers through a ConfigMap, which a running pod
+does not pick up. If `helm upgrade` changes only such a value, restart the pod
+yourself:
+
+```bash
+kubectl rollout restart deployment -n kubeseal-webgui -l app=kubeseal-webgui
+```
+
+This applies to `sealedSecrets.cert`, `displayName`, `defaultScope`,
+`enableNamespaceListing`, `enableExistingSealedSecretLoading`, `api.loglevel`
+and `api.logformat`. It matters most for `sealedSecrets.cert`: without the
+restart the API keeps sealing with the old certificate, and no error is shown.
+Only a change of `sealedSecrets.certs` restarts the pod by itself.
+
+With `sealedSecrets.autoFetchCert=true` the certificate is fetched at start-up,
+so the same command also fetches a new one.
+
 ## Uninstalling
 
 ```bash
