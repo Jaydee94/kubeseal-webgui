@@ -171,7 +171,6 @@ helm template \
     --namespace "$NAMESPACE" \
     --set api.image.tag=snapshot \
     --set api.url="$API_URL" \
-    --set autoFetchCertResources=null \
     --set enableExistingSealedSecretLoading=true \
     --set image.pullPolicy=Never \
     --set ingress.enabled=true \
