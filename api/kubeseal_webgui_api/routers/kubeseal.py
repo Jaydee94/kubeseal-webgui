@@ -220,12 +220,14 @@ def build_kubeseal_command(
 
 def decode_base64_string(base64_string_message: str) -> str:
     """Decode base64 ascii-encoded input."""
-    base64_bytes = base64_string_message.encode("ascii")
-    message_bytes = base64.b64decode(base64_bytes)
-    return message_bytes.decode("utf-8")
+    return decode_base64_bytearray(base64_string_message).decode("utf-8")
 
 
 def decode_base64_bytearray(base64_string_message: str) -> bytearray:
-    """Decode base64 ascii-encoded input."""
-    base64_bytes = base64_string_message.encode("ascii")
-    return bytearray(base64.b64decode(base64_bytes))
+    """Decode base64 ascii-encoded input; only whitespace is ignored.
+
+    Clients may send the line breaks of `base64`. Any other invalid character
+    is an error: dropping it would seal a wrong value without notice.
+    """
+    base64_bytes = "".join(base64_string_message.split()).encode("ascii")
+    return bytearray(base64.b64decode(base64_bytes, validate=True))
