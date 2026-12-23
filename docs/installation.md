@@ -224,7 +224,7 @@ This applies to `sealedSecrets.cert`, `displayName`, `defaultScope`,
 `enableNamespaceListing`, `enableExistingSealedSecretLoading`, `api.loglevel`
 and `api.logformat`. It matters most for `sealedSecrets.cert`: without the
 restart the API keeps sealing with the old certificate, and no error is shown.
-Only a change of `sealedSecrets.certs` restarts the pod by itself.
+A changed `sealedSecrets.certs` restarts the pod by itself.
 
 With `sealedSecrets.autoFetchCert=true` the certificate is fetched at start-up,
 so the same command also fetches a new one.
