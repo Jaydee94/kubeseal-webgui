@@ -89,5 +89,7 @@ jobs:
           # Commit with a clear message
           git commit -m "ci(release): bump chart version to $(yq '.version' chart/kubeseal-webgui/Chart.yaml) for app version $(yq '.appVersion' chart/kubeseal-webgui/Chart.yaml) [skip ci]" || echo "No changes to commit"
           
-          # Push to master
+          # Push to master. Something may have been merged since the tag; a
+          # rejected push would let the next release reuse this chart version.
+          git pull --rebase origin master
           git push origin HEAD:master

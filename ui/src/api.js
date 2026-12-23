@@ -3,10 +3,8 @@
 import { Base64 } from 'js-base64'
 import { loadConfig } from '@/config'
 import { requestJson } from '@/utils/http'
-import { mockNamespacesResolver } from '@/utils/mockData'
+import { MOCK_NAMESPACES } from '@/utils/mockData'
 import { entryHasFile } from '@/utils/secretEntry'
-
-const MOCK_NAMESPACE_COUNT = 10
 
 /**
  * The URL of an API endpoint (`path` without a leading "/"). Without a
@@ -28,7 +26,7 @@ async function apiUrl(path) {
 /** Names of the namespaces in the cluster (made up with VITE_MOCK_NAMESPACES=true). */
 export async function fetchNamespaces() {
   if (import.meta.env.VITE_MOCK_NAMESPACES === 'true') {
-    return mockNamespacesResolver(MOCK_NAMESPACE_COUNT)
+    return MOCK_NAMESPACES
   }
   return requestJson(await apiUrl('namespaces'))
 }

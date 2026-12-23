@@ -37,13 +37,14 @@ If anything looks out of date, the YAML file is the source of truth.
 
 The bundled `ClusterRole`
 ([`clusterrole.yaml`](../chart/kubeseal-webgui/templates/clusterrole.yaml))
-grants `list` on `namespaces` and `get`/`list` on
-`sealedsecrets.bitnami.com`.
+grants `list` on `namespaces` with `enableNamespaceListing=true` (the
+default), and `get`/`list` on `sealedsecrets.bitnami.com` with
+`enableExistingSealedSecretLoading=true`. The API has no login: with the
+latter, everyone who can reach it can list the names and keys (not the values)
+of the SealedSecrets in every namespace.
 
-With `enableNamespaceListing=false` it only grants the `sealedsecrets`
-rule, and only if `enableExistingSealedSecretLoading=true`; with both off
-the chart creates no `ClusterRole` or `ClusterRoleBinding` and installs
-without cluster-wide RBAC. To import existing SealedSecrets without
+With both off the chart creates no `ClusterRole` or `ClusterRoleBinding` and
+installs without cluster-wide RBAC. To import existing SealedSecrets without
 cluster-wide RBAC, use `customServiceAccountName` and grant `get`/`list` on
 `sealedsecrets.bitnami.com` with a `Role` and `RoleBinding` in each target
 namespace yourself: the API only reads the namespace that was entered.

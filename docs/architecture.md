@@ -116,7 +116,7 @@ decryptable by the controller.
 | `GET` | `/config` | Reports the `kubeseal` binary version and other static config. | `routers/config.py` |
 | `GET` | `/clusters` | Lists the clusters a secret can be sealed for (name, whether the API runs in it, certificate fingerprint). The first one is the default. | `routers/clusters.py` |
 | `GET` | `/namespaces` | Lists namespaces visible to the service account. | `routers/kubernetes.py` |
-| `GET` | `/sealed-secrets/{namespace}` | Lists existing `SealedSecret` objects in a namespace. Only enabled when `enableExistingSealedSecretLoading=true`. | `routers/kubernetes.py` |
+| `GET` | `/sealed-secrets/{namespace}` | Lists existing `SealedSecret` objects in a namespace. Needs `enableExistingSealedSecretLoading=true`: without it the chart does not grant the permission, and the endpoint answers with a 500. | `routers/kubernetes.py` |
 | `POST` | `/secrets` | Encrypts a payload and returns the encrypted key/value pairs. The optional `cluster` selects the certificate (default: the first cluster). | `routers/kubeseal.py` |
 
 OpenAPI documentation is served at `/docs` (Swagger UI) and `/openapi.json`
@@ -128,11 +128,13 @@ The chart ships a `ClusterRole` named `kubeseal-webgui-list-namespaces`
 ([`clusterrole.yaml`](../chart/kubeseal-webgui/templates/clusterrole.yaml))
 that grants:
 
-- `list` on core `namespaces`
-- `get`, `list` on `sealedsecrets.bitnami.com`
+- `list` on core `namespaces` (unless `enableNamespaceListing=false`)
+- `get`, `list` on `sealedsecrets.bitnami.com` (only with
+  `enableExistingSealedSecretLoading=true`)
 
 If you bring your own `ServiceAccount` via `customServiceAccountName`, you
-must grant equivalent permissions yourself.
+must grant equivalent permissions yourself. Its permissions apply whatever
+these flags say: the flags do not switch off the API endpoints.
 
 With `enableNamespaceListing=false` the UI does not call `/namespaces` (the
 namespace is typed in) and the `namespaces` rule is left out; without

@@ -52,6 +52,8 @@ fullnameOverride: ""
 # Optionally setup a display name for your kubeseal-webgui instance.
 displayName: ""
 # Optional feature flag to load existing SealedSecret keys from a namespace in the UI.
+# Only with it the chart's ClusterRole may read SealedSecrets: the API has no
+# login, so everyone who can reach it can then list their names and keys.
 enableExistingSealedSecretLoading: false
 # The scope the UI starts with, and returns to on "Clear": "strict",
 # "namespace-wide" or "cluster-wide". Users can still pick another one for

@@ -58,7 +58,6 @@ jobs:
             --namespace kubeseal-webgui \
             --set api.image.tag=snapshot \
             --set api.url=http://$(hostname -f):80 \
-            --set autoFetchCertResources=null \
             --set image.pullPolicy=Never \
             --set ingress.enabled=true \
             --set ingress.hostname=$(hostname -f) \
@@ -136,25 +135,6 @@ jobs:
             kubectl get clusterrole kubeseal-webgui-list-namespaces -o yaml
             echo "=== clusterrolebinding ==="
             kubectl get clusterrolebinding kubeseal-webgui-list-namespaces -o yaml
-            echo "=== in-pod token / sa env / auth check ==="
-            POD=$(kubectl get pod --namespace kubeseal-webgui -l app=kubeseal-webgui -o jsonpath='{.items[0].metadata.name}')
-            kubectl exec --namespace kubeseal-webgui -c api "$POD" -- sh -c '
-              echo "--- KUBERNETES_* env ---"
-              env | grep ^KUBERNETES_ || true
-              echo "--- token file ---"
-              ls -la /var/run/secrets/kubernetes.io/serviceaccount/ 2>&1
-              wc -c /var/run/secrets/kubernetes.io/serviceaccount/token 2>&1
-              echo "--- token (first 20 chars) ---"
-              head -c 20 /var/run/secrets/kubernetes.io/serviceaccount/token 2>&1; echo
-              echo "--- curl k8s api with token ---"
-              TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
-              curl -k -sS -o /tmp/resp -w "HTTP %{http_code}\n" \
-                -H "Authorization: Bearer ${TOKEN}" \
-                "https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT}/api/v1/namespaces"
-              head -c 500 /tmp/resp; echo
-              echo "--- python load_incluster_config ---"
-              python3 -c "from kubernetes import client, config; config.load_incluster_config(); cfg=client.Configuration.get_default_copy(); print(\"host=\",cfg.host); print(\"api_key keys:\",list(cfg.api_key.keys()) if cfg.api_key else None); v1=client.CoreV1Api(); ns=v1.list_namespace(); print(\"OK\",len(ns.items))" 2>&1 || echo "python diagnostic failed"
-            ' 2>&1 || true
             echo "=== direct curl to ingress ==="
             curl -v "http://${HOST}:80/namespaces"
           } 2>&1 | tee "$OUT"
@@ -201,6 +181,8 @@ jobs:
         run: |
           curl -f http://$(hostname -f):80/namespaces
           curl -f http://$(hostname -f):80/config
+          # not readable without enableExistingSealedSecretLoading
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://$(hostname -f):80/sealed-secrets/kube-system")" = 500
           echo '{"secret": "a","namespace": "kube-system","scope": "strict","secrets": [{"key": "a","value": "YQ=="},{"key": "b","value": "Yw=="}]}' \
           | curl -f -H 'content-type: application/json' -X POST --data @- http://$(hostname -f):80/secrets
       - name: Test Secrets
@@ -287,7 +269,7 @@ jobs:
             --namespace kubeseal-webgui \
             --set api.image.tag=snapshot \
             --set api.url="${BASE}" \
-            --set autoFetchCertResources=null \
+            --set enableExistingSealedSecretLoading=true \
             --set image.pullPolicy=Never \
             --set ingress.enabled=true \
             --set ingress.hostname="${HOST}" \
@@ -340,7 +322,6 @@ jobs:
             --namespace kubeseal-webgui \
             --set api.image.tag=snapshot \
             --set api.url=http://${HOST}:80 \
-            --set autoFetchCertResources=null \
             --set image.pullPolicy=Never \
             --set ingress.enabled=true \
             --set ingress.hostname=${HOST} \

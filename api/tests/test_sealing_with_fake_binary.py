@@ -1,7 +1,7 @@
 """Run the sealing pipeline against a stand-in for the kubeseal binary."""
 
 import logging
-from base64 import b64encode
+from base64 import b64encode, encodebytes
 from pathlib import Path
 
 import pytest
@@ -188,6 +188,32 @@ def test_value_that_is_not_utf8_is_rejected_but_a_file_is_not(fake_kubeseal):
 
     assert post_secret({"key": "k", "value": not_utf8}).status_code == 400
     assert post_secret({"key": "k", "file": not_utf8}).status_code == 200
+
+
+@pytest.mark.parametrize("field", ["value", "file"])
+@pytest.mark.parametrize("not_base64", ["YWJj!!!", "my-secret-pass", "a\u00e4=="])
+def test_invalid_base64_is_rejected(fake_kubeseal, caplog, field, not_base64):
+    work_dir = fake_kubeseal("echo AgSealed")
+
+    response = post_secret({"key": "k", field: not_base64})
+
+    assert response.status_code == 400
+    assert not (work_dir / "args").exists()
+    assert not_base64 not in response.text
+    assert not_base64 not in caplog.text
+
+
+@pytest.mark.parametrize("field", ["value", "file"])
+def test_line_breaks_in_base64_are_ignored(fake_kubeseal, field):
+    fake_kubeseal(ECHO_STDIN_AS_BASE64)
+    content = b"a long value " * 10
+    wrapped = encodebytes(content).decode("ascii")
+    assert wrapped.count("\n") > 1
+
+    response = post_secret({"key": "k", field: wrapped})
+
+    assert response.status_code == 200
+    assert response.json() == [{"key": "k", "value": b64(content)}]
 
 
 def test_invalid_names_are_rejected_before_the_binary_runs(fake_kubeseal):

@@ -5,18 +5,16 @@ metadata:
   name: kubeseal-webgui-list-namespaces
   labels:
     {{- include "kubeseal-webgui.labels" . | nindent 4 }}
-{{- with .Values.route.annotations }}
-  annotations:
-{{ toYaml . | indent 4 }}
-{{- end }}
 rules:
 {{- if include "kubeseal-webgui.namespaceListing" . }}
 - apiGroups: [""]
   resources: ["namespaces"]
   verbs: ["list"]
 {{- end }}
+{{- if include "kubeseal-webgui.sealedSecretLoading" . }}
 - apiGroups: ["bitnami.com"]
   resources: ["sealedsecrets"]
   verbs: ["get", "list"]
+{{- end }}
 {{- end }}
 

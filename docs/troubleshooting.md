@@ -99,6 +99,25 @@ The browser fetches `config.json` at startup to discover the API URL. If
 
 See [configuration.md](configuration.md#ui-configuration).
 
+## Sealing a file fails with "HTTP 413"
+
+Something between the browser and the API rejects the request as too large.
+Files are sent base64-encoded, which makes them a third larger: a file of
+1 MB, the most the UI accepts, becomes a request of about 1.4 MB.
+
+The UI container accepts requests up to 2 MB, but an ingress in front of it
+has a limit of its own. For ingress-nginx it is 1 MB by default; raise it with
+an annotation:
+
+```yaml
+ingress:
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 2m
+```
+
+Several files in one secret count together. Kubernetes limits a Secret to
+1 MiB in total, so larger ones have to be split anyway.
+
 ## Ingress returns 502
 
 The pod has both UI and API containers. If only one of them is `Ready`, the
