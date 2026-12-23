@@ -1,3 +1,4 @@
+import time
 from base64 import b64encode
 from unittest.mock import MagicMock, patch
 
@@ -7,8 +8,7 @@ from kubeseal_webgui_api.app_config import settings
 from kubeseal_webgui_api.routers.kubeseal import (
     Scope,
     build_kubeseal_command,
-    decode_base64_bytearray,
-    decode_base64_string,
+    decode_base64,
     seal_secrets,
     valid_namespace_name,
     valid_secret_name,
@@ -217,38 +217,25 @@ def test_run_kubeseal_without_k8s_cluster():
 
 @pytest.mark.parametrize(
     ("base64_input", "expected_output"),
-    [("YWJjZGVm", "abcdef"), ("w6TDtsO8", "äöü"), ("LV8jIT8kwqc=", "-_#!?$§")],
-)
-def test_decode_base64_string(base64_input, expected_output):
-    """
-    Test decode_base64_string.
-
-    Given a tuple with a Base64 input string and the corresponding output string.
-    When calling decode_base64_string on input string.
-    Then return the corresponding output string.
-    """
-    base64_encoded_string = decode_base64_string(base64_input)
-    assert base64_encoded_string == expected_output
-
-
-@pytest.mark.parametrize(
-    ("base64_input", "expected_output"),
     [
         ("YWJjZGVm", b"abcdef"),
         ("w6TDtsO8", "äöü".encode()),
         ("LV8jIT8kwqc=", "-_#!?$§".encode()),
     ],
 )
-def test_decode_base64_bytearray(base64_input, expected_output):
-    """
-    Test decode_base64_bytearray.
+def test_decode_base64(base64_input, expected_output):
+    assert decode_base64(base64_input) == expected_output
 
-    Given a tuple with a Base64 input string and the corresponding output bytearray.
-    When calling decode_base64_bytearray on input string.
-    Then return the corresponding output bytearray.
-    """
-    decoded = decode_base64_bytearray(base64_input)
-    assert decoded == bytearray(expected_output)
+
+def test_long_invalid_names_are_rejected_quickly():
+    # the usual patterns backtrack on such input
+    started = time.perf_counter()
+    for name in ("a" * 1_000_000 + "!", "a-" * 500_000, "a." * 500_000):
+        with pytest.raises(ValueError, match="Invalid k8s"):
+            valid_namespace_name(name)
+        with pytest.raises(ValueError, match="Invalid k8s"):
+            valid_secret_name(name)
+    assert time.perf_counter() - started < 1
 
 
 def test_build_kubeseal_command_needs_no_existing_namespace(monkeypatch):

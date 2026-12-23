@@ -6,7 +6,7 @@ import time
 from fastapi import APIRouter, HTTPException
 
 from kubeseal_webgui_api.app_config import settings
-from kubeseal_webgui_api.clusters import get_cluster
+from kubeseal_webgui_api.clusters import DNS_NAME_PART, get_cluster, is_dns_label
 from kubeseal_webgui_api.logging_utils import LOGGER_NAME
 from kubeseal_webgui_api.routers.models import Data, KeyValuePair, Scope, Secret
 
@@ -102,29 +102,15 @@ def seal_secrets(
 
 
 # Names as Kubernetes defines them (RFC 1123); the UI applies the same rules.
-# They are checked character by character instead of with a regular
-# expression: the usual patterns backtrack on long input, and these names
-# come straight from the request.
-MAX_DNS_LABEL_LENGTH = 63
+# They come straight from the request, so the length is checked first.
 MAX_DNS_SUBDOMAIN_LENGTH = 253
-DNS_NAME_CHARACTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-")
-
-
-def is_dns_name_part(value: str) -> bool:
-    """Lower case alphanumerics and '-', starting and ending alphanumeric."""
-    return (
-        value != ""
-        and DNS_NAME_CHARACTERS.issuperset(value)
-        and not value.startswith("-")
-        and not value.endswith("-")
-    )
 
 
 def valid_namespace_name(value: str | None) -> str:
     """Return the name if it can be the name of a namespace (a DNS label)."""
     if not value:
         raise ValueError("Invalid k8s namespace name: Must not be empty or None")
-    if len(value) <= MAX_DNS_LABEL_LENGTH and is_dns_name_part(value):
+    if is_dns_label(value):
         return value
     raise ValueError(f"Invalid k8s namespace name: {value}")
 
@@ -134,7 +120,7 @@ def valid_secret_name(value: str | None) -> str:
     if not value:
         raise ValueError("Invalid k8s secret name: Must not be empty or None")
     if len(value) <= MAX_DNS_SUBDOMAIN_LENGTH and all(
-        is_dns_name_part(part) for part in value.split(".")
+        DNS_NAME_PART.fullmatch(part) for part in value.split(".")
     ):
         return value
     raise ValueError(f"Invalid k8s secret name: {value}")
@@ -167,9 +153,11 @@ def seal_entry(
 def decode_cleartext(entry: Secret) -> bytes:
     """Return the bytes to seal. A `value` has to be UTF-8 text, a `file` not."""
     if entry.value is not None:
-        return decode_base64_string(entry.value).encode("utf-8")
+        cleartext = decode_base64(entry.value)
+        cleartext.decode("utf-8")  # raises UnicodeDecodeError if it is no text
+        return cleartext
     if entry.file is not None:
-        return bytes(decode_base64_bytearray(entry.file))
+        return decode_base64(entry.file)
     raise RuntimeError("Invalid parameters. Must have a file or a value")
 
 
@@ -218,16 +206,11 @@ def build_kubeseal_command(
     return command
 
 
-def decode_base64_string(base64_string_message: str) -> str:
-    """Decode base64 ascii-encoded input."""
-    return decode_base64_bytearray(base64_string_message).decode("utf-8")
-
-
-def decode_base64_bytearray(base64_string_message: str) -> bytearray:
+def decode_base64(message: str) -> bytes:
     """Decode base64 ascii-encoded input; only whitespace is ignored.
 
     Clients may send the line breaks of `base64`. Any other invalid character
     is an error: dropping it would seal a wrong value without notice.
     """
-    base64_bytes = "".join(base64_string_message.split()).encode("ascii")
-    return bytearray(base64.b64decode(base64_bytes, validate=True))
+    base64_bytes = "".join(message.split()).encode("ascii")
+    return base64.b64decode(base64_bytes, validate=True)
