@@ -19,11 +19,11 @@
           </dl>
         </template>
         <template v-else-if="fetchConfigsSuccessful === false">
+          <!-- The dot says at a glance what the text says for everyone else. -->
           <span class="status-dot status-dot--error" aria-hidden="true" />
           <span class="status-message">Could not retrieve application properties.</span>
         </template>
         <template v-else>
-          <v-icon class="rotating" icon="mdi-loading" size="x-small" aria-hidden="true" />
           <span class="status-message">Loading application properties.</span>
         </template>
       </div>
@@ -132,25 +132,6 @@ onMounted(async () => {
   margin-right: -6px;
 }
 
-/* A dot says at a glance whether the properties could be loaded; the text
-   next to it (or the pills) says it for everyone else. */
-.status-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.status-dot--ok {
-  background: rgb(var(--v-theme-success));
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-success), 0.18);
-}
-
-.status-dot--error {
-  background: rgb(var(--v-theme-warning));
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-warning), 0.22);
-}
-
 /* Segmented key/value badges: `kubeseal | 0.41.2`. */
 .version-pills {
   display: flex;
@@ -190,25 +171,5 @@ onMounted(async () => {
 
 .status-message {
   min-width: 0;
-}
-
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.rotating {
-  animation: rotate 1s linear infinite;
-}
-
-/* A spinner that never moves still says "loading" through its text. */
-@media (prefers-reduced-motion: reduce) {
-  .rotating {
-    animation: none;
-  }
 }
 </style>

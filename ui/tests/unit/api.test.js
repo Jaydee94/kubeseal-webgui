@@ -105,13 +105,13 @@ describe('api', () => {
 
   it('names the cluster in the sealing request, and leaves it out without one', async () => {
     stubFetch([])
-    const entries = [{ id: 1, key: 'k', value: 'v', file: null, fileError: '' }]
+    const encodedEntries = [{ key: 'k', value: 'dg==' }]
     const seal = (cluster) =>
       api.sealSecrets({
         secretName: 'name',
         namespaceName: 'ns',
         scope: 'strict',
-        entries,
+        encodedEntries,
         cluster
       })
 
@@ -143,10 +143,10 @@ describe('api', () => {
       secretName: 'my-secret',
       namespaceName: 'my-namespace',
       scope: 'strict',
-      entries: [
+      encodedEntries: await api.encodeEntries([
         { id: 1, key: 'password', value: 'pässwörd', file: null, fileError: '' },
         { id: 2, key: 'keystore', value: '', file: new Blob([binary]), fileError: '' }
-      ]
+      ])
     })
 
     expect(result).toEqual(sealed)
@@ -174,7 +174,9 @@ describe('api', () => {
       secretName: 'my-secret',
       namespaceName: 'my-namespace',
       scope: 'strict',
-      entries: [{ id: 1, key: 'empty', value: '', file: null, fileError: '' }]
+      encodedEntries: await api.encodeEntries([
+        { id: 1, key: 'empty', value: '', file: null, fileError: '' }
+      ])
     })
 
     expect(JSON.parse(requests[0].body).secrets).toEqual([{ key: 'empty', value: '' }])

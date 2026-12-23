@@ -1,7 +1,6 @@
 import { createApp } from 'vue'
 import { createVuetify } from 'vuetify'
 import App from './App.vue'
-import { aliases, mdi } from 'vuetify/iconsets/mdi'
 
 import '@fontsource/roboto'
 import 'vuetify/styles' // Global CSS has to be imported
@@ -11,24 +10,31 @@ import { createLogger, getLogLevel } from './utils/logger'
 
 const log = createLogger('app')
 
+const FIELD = {
+  class: 'modern-input',
+  variant: 'outlined',
+  density: 'comfortable',
+  color: 'primary'
+}
+
 const app = createApp(App)
 const vuetify = createVuetify({
-  icons: {
-    defaultSet: 'mdi',
-    aliases,
-    sets: {
-      mdi
-    }
-  },
   // Calm defaults for every button: no shouting capitals, softer corners.
+  // The form fields all share one look.
   defaults: {
     VBtn: { class: 'text-none', rounded: 'lg' },
-    VChip: { rounded: 'lg' }
+    VChip: { rounded: 'lg' },
+    VTextField: FIELD,
+    VTextarea: FIELD,
+    VSelect: FIELD,
+    VAutocomplete: FIELD,
+    VCombobox: FIELD
   },
   // Neutral slate surfaces carry the layout; the brand blue (actions) and
   // orange (attention) of the logo are kept as the only accents.
   theme: {
-    defaultTheme: 'light',
+    // Until the user picks one, see DarkMode.vue.
+    defaultTheme: 'system',
     themes: {
       light: {
         dark: false,

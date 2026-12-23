@@ -71,25 +71,17 @@ export function encodeEntries(entries) {
 }
 
 /**
- * Seal the entries (each with a `value` or a `file`) and return the sealed
- * values as [{ key, value }, ...]. `encodedEntries` (from encodeEntries())
- * are sent as they are, instead of encoding `entries` again.
+ * Seal the entries (from encodeEntries()) and return the sealed values as
+ * [{ key, value }, ...].
  */
-export async function sealSecrets({
-  secretName,
-  namespaceName,
-  scope,
-  entries,
-  encodedEntries,
-  cluster
-}) {
+export async function sealSecrets({ secretName, namespaceName, scope, encodedEntries, cluster }) {
   const sealingRequest = {
     secret: secretName,
     namespace: namespaceName,
     scope,
     // Left out for an API that lists no clusters: it then uses its only one.
     ...(cluster ? { cluster } : {}),
-    secrets: encodedEntries ?? (await encodeEntries(entries))
+    secrets: encodedEntries
   }
 
   // requestJson logs method, URL and status only -- never this body, which

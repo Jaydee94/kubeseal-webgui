@@ -6,22 +6,17 @@
     <div v-if="clusters.length > 1" class="cluster-picker mb-5">
       <v-select
         id="clusterSelection"
-        :model-value="cluster"
+        v-model="cluster"
         :items="clusters"
         item-title="name"
         item-value="name"
         label="Cluster"
-        density="comfortable"
-        variant="outlined"
-        class="modern-input"
-        color="primary"
         prepend-inner-icon="mdi-server"
         :hint="clusterHint"
         persistent-hint
-        @update:model-value="$emit('update:cluster', $event)"
       >
         <template #append-inner>
-          <InfoTooltip class="ml-2 info-icon">
+          <InfoTooltip class="ml-2">
             <span
               >The secret is sealed with the certificate of this cluster and can only be unsealed
               there.<br /><i v-if="fingerprint"
@@ -37,7 +32,7 @@
     <div class="scope-picker mb-5">
       <div class="d-flex align-center mb-2">
         <span id="scopeLabel" class="eyebrow">Scope</span>
-        <InfoTooltip class="ml-1 info-icon">
+        <InfoTooltip class="ml-1">
           <span
             >Specify the scope of the secret.<br /><i
               >The scope decides where the sealed secret can be unsealed.</i
@@ -47,7 +42,7 @@
       </div>
       <div class="scope-picker__row">
         <v-btn-toggle
-          :model-value="scope"
+          v-model="scope"
           mandatory
           variant="text"
           color="primary"
@@ -55,7 +50,6 @@
           class="scope-toggle"
           role="group"
           aria-labelledby="scopeLabel"
-          @update:model-value="$emit('update:scope', $event)"
         >
           <v-btn
             v-for="option in SCOPES"
@@ -79,19 +73,15 @@
           id="namespaceSelection"
           :model-value="namespaceName"
           :label="newNamespace ? 'New namespace name' : 'Namespace name'"
-          density="comfortable"
           autocomplete="off"
           clearable
-          variant="outlined"
-          class="modern-input"
-          color="primary"
           :rules="rules.validNamespace"
           :disabled="!namespaceNeeded"
           hide-details="auto"
-          @update:model-value="$emit('update:namespaceName', $event ?? '')"
+          @update:model-value="namespaceName = $event ?? ''"
         >
           <template #append-inner>
-            <InfoTooltip class="ml-2 info-icon">
+            <InfoTooltip class="ml-2">
               <span
                 >{{
                   newNamespace
@@ -107,19 +97,14 @@
         <v-autocomplete
           v-else
           id="namespaceSelection"
-          :model-value="namespaceName"
+          v-model="namespaceName"
           :items="namespaceItems"
           label="Namespace name"
-          density="comfortable"
           autocomplete="off"
           auto-select-first
-          variant="outlined"
-          class="modern-input"
-          color="primary"
           :disabled="!namespaceNeeded"
           :error-messages="visibleNamespaceError"
           hide-details="auto"
-          @update:model-value="$emit('update:namespaceName', $event)"
           @blur="namespaceTouched = true"
         >
           <!-- `item` is the namespace name (Vuetify 4 passes the raw item). -->
@@ -145,7 +130,7 @@
             </v-list-item>
           </template>
           <template #append-inner>
-            <InfoTooltip class="ml-2 info-icon">
+            <InfoTooltip class="ml-2">
               Select the target namespace where the sealed secret will be deployed.
             </InfoTooltip>
           </template>
@@ -154,14 +139,13 @@
         <v-checkbox
           v-if="namespaceListing"
           id="newNamespaceCheckbox"
-          :model-value="newNamespace"
+          v-model="newNamespace"
           label="Namespace does not exist yet"
           density="compact"
           color="primary"
           class="mt-1"
           hide-details
           :disabled="!namespaceNeeded"
-          @update:model-value="$emit('update:newNamespace', !!$event)"
         />
         <!-- The same secret for more namespaces, each sealed on its own. After
              the main one, which is picked as ever, so that everything that
@@ -170,61 +154,48 @@
           <v-combobox
             v-if="freeTextNamespace"
             id="additionalNamespaces"
-            :model-value="additionalNamespaces"
+            v-model="additionalNamespaces"
             :delimiters="[',', ' ']"
             label="Also seal for these namespaces (optional)"
             multiple
             chips
             closable-chips
-            density="comfortable"
             autocomplete="off"
-            variant="outlined"
-            class="modern-input mt-3"
-            color="primary"
+            class="mt-3"
             :error-messages="additionalNamespaceError"
             hide-details="auto"
-            @update:model-value="$emit('update:additionalNamespaces', $event)"
           />
           <v-autocomplete
             v-else
             id="additionalNamespaces"
-            :model-value="additionalNamespaces"
+            v-model="additionalNamespaces"
             :items="additionalNamespaceItems"
             label="Also seal for these namespaces (optional)"
             multiple
             chips
             closable-chips
-            density="comfortable"
             autocomplete="off"
-            variant="outlined"
-            class="modern-input mt-3"
-            color="primary"
+            class="mt-3"
             hide-details="auto"
-            @update:model-value="$emit('update:additionalNamespaces', $event)"
           />
         </template>
       </v-col>
       <v-col cols="12" sm="6">
         <v-text-field
           id="secretName"
-          :model-value="secretName"
+          v-model="secretName"
           :label="secretNameRequired ? 'Secret name' : 'Secret name (optional)'"
-          density="comfortable"
           autocomplete="off"
           clearable
-          variant="outlined"
-          class="modern-input"
-          color="primary"
           :error-messages="visibleSecretNameError"
           :hint="
             secretNameRequired ? '' : 'Not sealed in this scope, only used in the generated YAML.'
           "
           persistent-hint
-          @update:model-value="$emit('update:secretName', $event ?? '')"
           @blur="secretNameTouched = true"
         >
           <template #append-inner>
-            <InfoTooltip class="ml-2 info-icon">
+            <InfoTooltip class="ml-2">
               <span
                 >Specify name of the secret.<br /><i
                   >The secret name must be of type: DNS Subdomain.</i
@@ -245,7 +216,7 @@
           variant="tonal"
           color="primary"
           prepend-icon="mdi-auto-fix"
-          @click="$emit('update:secretName', secretNameSuggestion)"
+          @click="secretName = secretNameSuggestion"
         >
           Use <code class="ml-1">{{ secretNameSuggestion }}</code>
         </v-btn>
@@ -274,19 +245,23 @@ const SCOPE_DESCRIPTIONS = {
   [SCOPE_CLUSTER_WIDE]: 'Any name in any namespace'
 }
 
+const scope = defineModel('scope', { type: String, required: true })
+const cluster = defineModel('cluster', { type: String, default: '' })
+const newNamespace = defineModel('newNamespace', { type: Boolean, default: false })
+const namespaceName = defineModel('namespaceName', { type: String, default: '' })
+// Vuetify sets a cleared field to null.
+const secretName = defineModel('secretName', {
+  type: String,
+  default: '',
+  set: (value) => value ?? ''
+})
+// More namespaces to seal the same secret for, next to the main one.
+const additionalNamespaces = defineModel('additionalNamespaces', {
+  type: Array,
+  default: () => []
+})
+
 const props = defineProps({
-  namespaceName: {
-    type: String,
-    default: ''
-  },
-  secretName: {
-    type: String,
-    default: ''
-  },
-  scope: {
-    type: String,
-    required: true
-  },
   namespaces: {
     type: Array,
     required: true
@@ -295,10 +270,6 @@ const props = defineProps({
     type: Set,
     required: true
   },
-  newNamespace: {
-    type: Boolean,
-    default: false
-  },
   // Whether the namespaces of the cluster are listed to pick from
   // (`enableNamespaceListing` of the chart). Without the list the namespace
   // is typed in.
@@ -306,34 +277,17 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
-  // More namespaces to seal the same secret for, next to the main one.
-  additionalNamespaces: {
-    type: Array,
-    default: () => []
-  },
   // The clusters to seal for, [{ name, inCluster, fingerprint }, ...]. The
   // selector is shown for more than one.
   clusters: {
     type: Array,
     default: () => []
-  },
-  cluster: {
-    type: String,
-    default: ''
   }
 })
 
-const emit = defineEmits([
-  'update:namespaceName',
-  'update:secretName',
-  'update:scope',
-  'update:newNamespace',
-  'update:cluster',
-  'update:additionalNamespaces',
-  'toggle-favorite'
-])
+const emit = defineEmits(['toggle-favorite'])
 
-const selectedCluster = computed(() => props.clusters.find((entry) => entry.name === props.cluster))
+const selectedCluster = computed(() => props.clusters.find((entry) => entry.name === cluster.value))
 
 const fingerprint = computed(() => selectedCluster.value?.fingerprint ?? '')
 
@@ -361,10 +315,10 @@ const namespaceItems = computed(() => {
   ]
 })
 
-const freeTextNamespace = computed(() => props.newNamespace || !props.namespaceListing)
+const freeTextNamespace = computed(() => newNamespace.value || !props.namespaceListing)
 
 // Only the strict scope seals the secret for one specific name.
-const secretNameRequired = computed(() => scopeNeedsName(props.scope))
+const secretNameRequired = computed(() => scopeNeedsName(scope.value))
 
 // A field that was never visited must not complain about being empty. A name
 // that is being typed is validated right away, an empty one only after the
@@ -374,10 +328,10 @@ const secretNameRequired = computed(() => scopeNeedsName(props.scope))
 const secretNameTouched = ref(false)
 
 const visibleSecretNameError = computed(() => {
-  if (!secretNameTouched.value && !props.secretName) return ''
+  if (!secretNameTouched.value && !secretName.value) return ''
   return firstRuleMessage(
     secretNameRequired.value ? rules.validDnsSubdomain : rules.optionalDnsSubdomain,
-    props.secretName
+    secretName.value
   )
 })
 
@@ -386,7 +340,7 @@ const visibleSecretNameError = computed(() => {
 const namespaceTouched = ref(false)
 
 const visibleNamespaceError = computed(() =>
-  namespaceTouched.value && namespaceNeeded.value && !props.namespaceName ? 'Must not be empty' : ''
+  namespaceTouched.value && namespaceNeeded.value && !namespaceName.value ? 'Must not be empty' : ''
 )
 
 // What the fields would show after they were visited, for a form that the user
@@ -401,22 +355,22 @@ defineExpose({
 // Offer the closest valid name for an invalid one, but only once the field was
 // left: while typing, every half-finished name ("my-secret-") is invalid.
 const secretNameSuggestion = computed(() =>
-  secretNameTouched.value && props.secretName && !isDnsSubdomain(props.secretName)
-    ? toDnsSubdomain(props.secretName)
+  secretNameTouched.value && secretName.value && !isDnsSubdomain(secretName.value)
+    ? toDnsSubdomain(secretName.value)
     : ''
 )
 
 // The namespace is irrelevant for cluster-wide secrets.
-const namespaceNeeded = computed(() => scopeNeedsNamespace(props.scope))
+const namespaceNeeded = computed(() => scopeNeedsNamespace(scope.value))
 
 // The main namespace is sealed anyway, so it is not offered again.
 const additionalNamespaceItems = computed(() =>
-  props.namespaces.filter((namespace) => namespace !== props.namespaceName)
+  props.namespaces.filter((namespace) => namespace !== namespaceName.value)
 )
 
 // Typed-in names are checked as the main one is.
 const additionalNamespaceError = computed(() => {
-  const invalid = firstInvalidNamespace(props.additionalNamespaces)
+  const invalid = firstInvalidNamespace(additionalNamespaces.value)
   return invalid ? `"${invalid}" is not a valid namespace name` : ''
 })
 
@@ -492,10 +446,6 @@ function favoriteToggleLabel(namespace) {
 
 .scope-description {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.info-icon {
-  opacity: 0.7;
 }
 
 /* A message that goes away (the name became valid) must go at once: Vuetify

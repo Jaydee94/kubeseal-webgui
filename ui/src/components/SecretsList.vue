@@ -20,7 +20,7 @@
       <div class="d-flex align-center ga-2">
         <h2 id="pairsTitle" class="panel__title">Key-value pairs</h2>
         <span class="count-badge" aria-hidden="true">{{ entries.length }}</span>
-        <InfoTooltip class="info-icon">
+        <InfoTooltip>
           <span
             >Specify sensitive value and corresponding key of the secret.<br /><i
               >The key must be of type: DNS Subdomain</i
@@ -162,10 +162,6 @@ function droppedFiles(dataTransfer) {
 <style scoped>
 .secrets-list {
   position: relative;
-}
-
-.info-icon {
-  opacity: 0.7;
 }
 
 .remove-all:hover {

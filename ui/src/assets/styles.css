@@ -135,6 +135,24 @@
   color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
 }
 
+/* A dot that says at a glance how things are, next to the text that says it. */
+.status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-dot--ok {
+  background: rgb(var(--v-theme-success));
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-success), 0.18);
+}
+
+.status-dot--error {
+  background: rgb(var(--v-theme-warning));
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-warning), 0.22);
+}
+
 /* Ghost buttons: hairline, no fill, like secondary toolbar actions. */
 .btn-ghost.v-btn {
   border: 1px solid var(--line-strong);
@@ -303,30 +321,18 @@ kbd {
 /* Result view                                                         */
 /* ------------------------------------------------------------------ */
 
-/* Cards of a row are as tall as the tallest one, which is tidy as long as the
-   values are clamped. Once one is expanded its neighbours would only grow
-   a lot of empty space, so then every card keeps its own height. */
-.key-cards:has(.secret-key-card--expanded) {
-  align-items: flex-start;
-}
-
-/* Code blocks: a recessed well inside the panel. */
-pre:has(code) {
-  background-color: var(--inset-bg);
-  color: rgb(var(--v-theme-on-surface));
-  padding: 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-}
-
 pre > code {
   padding: 0 !important;
   background: transparent !important;
   color: inherit !important;
 }
 
-/* Long values wrap instead of scrolling sideways. */
+/* A recessed well inside the panel. Long values wrap instead of scrolling
+   sideways. */
 .result-code {
+  background-color: var(--inset-bg);
+  color: rgb(var(--v-theme-on-surface));
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 14px 16px;
   font-family: var(--font-mono);

@@ -1,11 +1,5 @@
 <template>
-  <v-btn
-    icon
-    variant="text"
-    class="dark-mode-toggle"
-    :aria-label="label"
-    @click="darkMode = !darkMode"
-  >
+  <v-btn icon variant="text" class="dark-mode-toggle" :aria-label="label" @click="toggle">
     <!-- The keyed icon swaps with a short rotate/fade instead of jumping. -->
     <transition name="theme-icon" mode="out-in">
       <v-icon :key="icon" :icon="icon" />
@@ -15,7 +9,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useTheme } from 'vuetify'
 import { createLogger } from '@/utils/logger'
 
@@ -40,33 +34,22 @@ function storePreference(dark) {
   }
 }
 
-/** The stored choice of the user, otherwise the preference of the system. */
-function readPreferredDark() {
-  const stored = readStoredPreference()
-  if (stored) {
-    return stored === 'true'
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
 const theme = useTheme()
-const darkMode = ref(readPreferredDark())
+const darkMode = computed(() => theme.current.value.dark)
+
+// Without a stored choice the default stays: the preference of the system.
+const stored = readStoredPreference()
+if (stored) theme.change(stored === 'true' ? 'dark' : 'light')
+
+// Only an explicit choice is stored.
+function toggle() {
+  theme.toggle()
+  storePreference(darkMode.value)
+}
 
 // The button names the action, so it reads the same to everyone.
 const label = computed(() => (darkMode.value ? 'Switch to light theme' : 'Switch to dark theme'))
 const icon = computed(() => (darkMode.value ? 'mdi-weather-night' : 'mdi-white-balance-sunny'))
-
-function applyTheme(dark) {
-  theme.change(dark ? 'dark' : 'light')
-}
-
-applyTheme(darkMode.value)
-
-// Only an explicit choice is stored; until then the system preference decides.
-watch(darkMode, (dark) => {
-  applyTheme(dark)
-  storePreference(dark)
-})
 </script>
 
 <style scoped>

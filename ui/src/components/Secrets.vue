@@ -80,10 +80,7 @@
                         return-object
                         label="Select SealedSecret"
                         autocomplete="off"
-                        variant="outlined"
                         density="compact"
-                        color="primary"
-                        class="modern-input"
                         no-data-text="No SealedSecrets found"
                         :loading="loadingSealedSecrets"
                         auto-select-first
@@ -109,7 +106,7 @@
                   Please complete all required fields to encrypt
                 </div>
                 <div v-else-if="!blockingError" key="ready" class="d-flex align-center">
-                  <span class="ready-dot mr-2" aria-hidden="true" />
+                  <span class="status-dot status-dot--ok mr-2" aria-hidden="true" />
                   Ready to seal
                   <span class="meta ml-2">{{ readySummary }}</span>
                 </div>
@@ -849,15 +846,6 @@ watch(displayCreateSealedSecretForm, (displayed) => {
   align-items: center;
   gap: 12px;
   margin-left: auto;
-}
-
-.ready-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-success));
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-success), 0.18);
 }
 
 /* Touch screens have no Ctrl or Cmd key. */

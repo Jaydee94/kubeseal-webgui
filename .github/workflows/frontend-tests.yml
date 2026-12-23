@@ -25,9 +25,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # playwright/pytest-playwright are dev-only dependencies of the API
-          # package (they must not end up in the API container image), so
-          # they are installed explicitly here.
           pip install playwright pytest-playwright pytest-rerunfailures
 
       - name: Install Playwright Browsers
@@ -37,7 +34,7 @@ jobs:
       - name: Start Vue.js Development Server
         run: |
           cd ui
-          npm ci --legacy-peer-deps
+          npm ci
           nohup npm run dev > dev-server.log 2>&1 &
           echo "Waiting for dev server on port 8080..."
           ready=0

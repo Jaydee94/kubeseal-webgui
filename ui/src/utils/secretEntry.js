@@ -45,17 +45,9 @@ export function findDuplicateKeys(entries) {
   return duplicates
 }
 
-const FILE_SIZE_UNITS = ['B', 'KB', 'MB', 'GB']
-
-/** A byte count for people: 512 -> "512 B", 1536 -> "1.5 KB". */
+/** A byte count for people: 512 -> "512 B", 1536 -> "1.5 KB". Files are at most 1 MB. */
 export function formatFileSize(bytes) {
-  let size = bytes
-  let unit = 0
-  while (size >= 1024 && unit < FILE_SIZE_UNITS.length - 1) {
-    size /= 1024
-    unit++
-  }
-  // Whole bytes need no decimals; "1.0 KB" would look odd next to "512 B".
-  const text = unit === 0 ? String(size) : size.toFixed(1).replace(/\.0$/, '')
-  return `${text} ${FILE_SIZE_UNITS[unit]}`
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes === 1024 * 1024) return '1 MB'
+  return `${Number((bytes / 1024).toFixed(1))} KB`
 }

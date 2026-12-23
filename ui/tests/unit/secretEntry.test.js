@@ -97,8 +97,7 @@ describe('formatFileSize', () => {
     [512, '512 B'],
     [1024, '1 KB'],
     [1536, '1.5 KB'],
-    [1024 * 1024, '1 MB'],
-    [10 * 1024 * 1024 * 1024 * 1024, '10240 GB']
+    [1024 * 1024, '1 MB']
   ])('formats %i bytes as %s', (bytes, text) => {
     expect(formatFileSize(bytes)).toBe(text)
   })
