@@ -435,7 +435,7 @@ const notReadyToEncode = computed(
     invalidFreeTextNamespace.value ||
     invalidAdditionalNamespace.value ||
     invalidSecretName.value ||
-    (scopeNeedsNamespace(scope.value) && namespaceName.value === '') ||
+    (scopeNeedsNamespace(scope.value) && !namespaceName.value) ||
     (scopeNeedsName(scope.value) && secretName.value === '')
 )
 

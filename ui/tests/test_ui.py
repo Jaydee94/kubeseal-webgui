@@ -762,6 +762,21 @@ def test_namespace_is_cleared_when_the_namespace_mode_changes(page: Page):
     expect(page.locator("input#namespaceSelection")).to_have_value("")
 
 
+def test_emptied_namespace_blocks_sealing(app_page: Page):
+    page = app_page
+    secret_name(page)
+    namespace_select(page)
+    add_secret_key_value(page)
+    expect(page.locator(".encrypt-btn")).to_be_enabled()
+
+    # emptying the autocomplete reports null, not an empty text
+    page.locator("input#namespaceSelection").fill("")
+    page.locator("input#secretName").click()
+
+    expect(page.locator("input#namespaceSelection")).to_have_value("")
+    disabled_encrypt_button(page)
+
+
 def test_typed_in_namespace_is_kept_while_it_stays_typed_in(page: Page):
     serve_clusters(page, TWO_CLUSTERS)
     page.goto("/")
