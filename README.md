@@ -33,8 +33,13 @@ Container Registry.
 helm install kubeseal-webgui \
   oci://ghcr.io/jaydee94/kubeseal-webgui/charts/kubeseal-webgui \
   --namespace kubeseal-webgui \
-  --create-namespace
+  --create-namespace \
+  --set sealedSecrets.autoFetchCert=true
 ```
+
+`autoFetchCert` fetches the certificate from the controller
+`sealed-secrets-controller` in `kube-system`. If yours is named differently,
+set `sealedSecrets.controllerName` and `sealedSecrets.controllerNamespace`.
 
 See [docs/installation.md](docs/installation.md) for ingress, OpenShift route,
 and certificate options.

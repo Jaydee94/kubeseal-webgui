@@ -27,8 +27,15 @@ The chart is published as an OCI artifact to the GitHub Container Registry:
 helm install kubeseal-webgui \
   oci://ghcr.io/jaydee94/kubeseal-webgui/charts/kubeseal-webgui \
   --namespace kubeseal-webgui \
-  --create-namespace
+  --create-namespace \
+  --set sealedSecrets.autoFetchCert=true
 ```
+
+`autoFetchCert` fetches the certificate from the controller
+`sealed-secrets-controller` in `kube-system`. If yours is named differently,
+set `sealedSecrets.controllerName` and `sealedSecrets.controllerNamespace`.
+Without a certificate the chart refuses to install, see
+[Sealed-Secrets certificate](#sealed-secrets-certificate).
 
 This deploys both containers (UI + API) into a single pod behind a `ClusterIP`
 service. To reach the UI from outside the cluster, enable an ingress route or
@@ -42,7 +49,8 @@ helm install kubeseal-webgui \
   --namespace kubeseal-webgui --create-namespace \
   --set ingress.enabled=true \
   --set ingress.hostname=kubeseal-webgui.example.com \
-  --set api.url=https://kubeseal-webgui.example.com
+  --set api.url=https://kubeseal-webgui.example.com \
+  --set sealedSecrets.autoFetchCert=true
 ```
 
 The `api.url` value is baked into the UI's `config.json` ConfigMap and tells
@@ -64,7 +72,8 @@ helm install kubeseal-webgui \
   --set ingress.enabled=true \
   --set ingress.hostname=apps.example.com \
   --set ingress.path=/kubeseal-webgui \
-  --set api.url=https://apps.example.com/kubeseal-webgui
+  --set api.url=https://apps.example.com/kubeseal-webgui \
+  --set sealedSecrets.autoFetchCert=true
 ```
 
 - `api.url` includes the path. It may also be empty (`--set api.url=""`): the
@@ -96,7 +105,8 @@ helm install kubeseal-webgui \
   oci://ghcr.io/jaydee94/kubeseal-webgui/charts/kubeseal-webgui \
   --namespace kubeseal-webgui --create-namespace \
   --set route.enabled=true \
-  --set api.url=https://kubeseal-webgui.apps.example.com
+  --set api.url=https://kubeseal-webgui.apps.example.com \
+  --set sealedSecrets.autoFetchCert=true
 ```
 
 Leave `route.hostname` empty to let OpenShift assign a hostname from the
@@ -209,6 +219,13 @@ New versions are released regularly, usually a small patch release every
 Sunday. Re-run `helm upgrade` with the same values file to update; see
 [releases.md](releases.md) for what a patch release contains, how to read the
 release notes, and how to pin or roll back a version.
+
+### "no sealing certificate" when upgrading
+
+Older chart versions had an example certificate as the default of
+`sealedSecrets.cert`. An installation that set neither a certificate nor
+`autoFetchCert` sealed with it, and its controller cannot unseal the result.
+Set one of them now, and seal the affected secrets again.
 
 ### Changing values without a new version
 

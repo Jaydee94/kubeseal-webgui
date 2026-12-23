@@ -1,3 +1,8 @@
+{{- with .Values.sealedSecrets }}
+{{- if not (or .autoFetchCert .certs .cert) }}
+{{- fail "no sealing certificate: set sealedSecrets.autoFetchCert=true to fetch it from the controller, or provide it with sealedSecrets.cert (see docs/installation.md)" }}
+{{- end }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
