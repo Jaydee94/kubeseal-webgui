@@ -97,6 +97,8 @@ export function useSealedSecretImport({
       return
     }
     applyKeys(sealedSecret.keys)
+    // So that picking the same one again is a change, and imports again.
+    selectedSealedSecret.value = null
   })
 
   function confirmOverwrite() {
@@ -104,6 +106,7 @@ export function useSealedSecretImport({
     if (pendingSealedSecret.value) {
       applyKeys(pendingSealedSecret.value.keys)
       pendingSealedSecret.value = null
+      selectedSealedSecret.value = null
     }
   }
 

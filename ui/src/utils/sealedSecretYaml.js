@@ -8,6 +8,15 @@ import { SCOPE_STRICT } from '@/constants'
 const NO_NAME_PLACEHOLDER = '# no secret name given'
 const NO_NAMESPACE_PLACEHOLDER = '# no namespace name given'
 
+// Names that YAML reads as a number, a boolean or null: a key `on` would arrive
+// in the cluster as `true`, and `0123` as `83`.
+const AMBIGUOUS = /^(?:-|-?[._]*\d.*|-?\.(?:inf|nan)|true|false|yes|no|on|off|y|n|null)$/i
+
+/** A name as YAML text, quoted only if YAML would not read it as that text. */
+function yamlName(name) {
+  return AMBIGUOUS.test(name) ? `"${name}"` : name
+}
+
 /**
  * The annotations flow mapping of a scope, or `null` for none: the strict
  * scope is the controller's default and needs no annotation.
@@ -33,14 +42,14 @@ export function renderSealedSecretYaml({ name, namespace, scope, entries }) {
     'apiVersion: bitnami.com/v1alpha1',
     'kind: SealedSecret',
     'metadata:',
-    `  name: ${name || NO_NAME_PLACEHOLDER}`,
-    `  namespace: ${namespace || NO_NAMESPACE_PLACEHOLDER}`,
+    `  name: ${name ? yamlName(name) : NO_NAME_PLACEHOLDER}`,
+    `  namespace: ${namespace ? yamlName(namespace) : NO_NAMESPACE_PLACEHOLDER}`,
     ...(annotations === null ? [] : [`  annotations: ${annotations}`]),
     'spec:',
     // The space after the colon has always been part of the output.
     '  encryptedData: '
   ]
-  const data = entries.map((entry) => `    ${entry.key}: ${entry.value}`)
+  const data = entries.map((entry) => `    ${yamlName(entry.key)}: ${entry.value}`)
   return `${header.join('\n')}\n${data.join('\n')}`
 }
 

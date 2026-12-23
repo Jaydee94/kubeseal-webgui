@@ -92,6 +92,20 @@ describe('useSealedSecretImport', () => {
     expect(state.applyKeys).toHaveBeenCalledExactlyOnceWith(['API_KEY', 'TOKEN'])
   })
 
+  it.each([false, true])(
+    'imports the same one again (entered data: %s)',
+    async (userEnteredData) => {
+      const state = setup({ userEnteredData })
+      for (let i = 0; i < 2; i++) {
+        state.selectedSealedSecret.value = APP_SECRETS
+        await nextTick()
+        if (userEnteredData) state.confirmOverwrite()
+        await nextTick()
+      }
+      expect(state.applyKeys).toHaveBeenCalledTimes(2)
+    }
+  )
+
   it('keeps the entered data when the replacement is cancelled', async () => {
     const state = setup({ userEnteredData: true })
     state.selectedSealedSecret.value = APP_SECRETS

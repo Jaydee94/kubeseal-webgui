@@ -1465,12 +1465,11 @@ def test_failed_sealing_gives_the_form_back(app_page: Page):
 
 
 # While Vue swaps the views it puts these classes on them for the duration of
-# the transition, and the form is a .modern-card that has a transition of its own,
-# so the probe is such a card. (The classes are on for a single frame when there
-# is no transition, too short to observe, hence the probe.)
+# the transition. (They are on for a single frame when there is no transition,
+# too short to observe, hence the probe.)
 SWAP_PROBE = """(state) => {
     const probe = document.createElement('div')
-    probe.className = `modern-card swap-${state}-active`
+    probe.className = `swap-${state}-active`
     document.body.appendChild(probe)
     const duration = getComputedStyle(probe).transitionDuration
     probe.remove()

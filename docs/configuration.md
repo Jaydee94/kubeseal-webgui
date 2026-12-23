@@ -81,7 +81,7 @@ namespace yourself: the API only reads the namespace that was entered.
 | `sealedSecrets.autoFetchCert` | Fetch the controller's public certificate on API startup. | `false` |
 | `sealedSecrets.controllerName` | Deployment name of the Sealed Secrets controller. | `sealed-secrets-controller` |
 | `sealedSecrets.controllerNamespace` | Namespace of the Sealed Secrets controller. | `kube-system` |
-| `sealedSecrets.cert` | Public certificate of the controller, provided inline (used when `autoFetchCert=false`). | `""` |
+| `sealedSecrets.cert` | Public certificate of the controller, provided inline (used when `autoFetchCert=false`). Rendering fails if neither this, `autoFetchCert` nor `certs` is set. | `""` |
 | `sealedSecrets.certs` | Several clusters, each with the certificate of its own controller, see [Several clusters](#several-clusters). | `[]` |
 | `enableExistingSealedSecretLoading` | UI feature flag: allow importing keys from existing `SealedSecret` objects in a namespace. | `false` |
 | `defaultScope` | The scope the UI starts with and returns to on "Clear": `strict`, `namespace-wide` or `cluster-wide`. Users can still pick another scope per secret. Any other value fails the chart render. With `cluster-wide`, secrets sealed without looking at the scope can be unsealed in any namespace. | `strict` |

@@ -52,7 +52,13 @@ WORKDIR /build
 
 COPY api src/
 
-RUN pip install --no-cache-dir --no-compile --target=/opt/deps ./src
+# The dependencies come from poetry.lock (with hashes), so the image ships the
+# versions the tests ran with. Poetry itself stays in this stage.
+RUN python -m venv /opt/poetry && \
+    /opt/poetry/bin/pip install --no-cache-dir poetry poetry-plugin-export && \
+    /opt/poetry/bin/poetry export --directory src --only main --output /build/requirements.txt && \
+    pip install --no-cache-dir --no-compile --target=/opt/deps -r requirements.txt && \
+    pip install --no-cache-dir --no-compile --no-deps --target=/opt/deps ./src
 
 # --- Runtime -------------------------------------------------------------------
 # No shell, no package manager, runs as uid 65532 (nonroot). ENTRYPOINT is

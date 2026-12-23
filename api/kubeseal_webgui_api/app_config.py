@@ -32,7 +32,6 @@ class AppSettings(BaseSettings):
     kubeseal_controller_namespace: str = "sealed-secrets"
     kubeseal_controller_name: str = "sealed-secrets-controller"
     mock_enabled: bool = False
-    mock_namespace_count: int = 120
     # Where the UI is served from, if that is not where the API is served
     # from: the one origin that may call the API across origins (CORS).
     origin_url: str = "http://localhost:8080"

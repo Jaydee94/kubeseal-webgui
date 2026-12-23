@@ -4,7 +4,6 @@
 
 :root {
   /* Corners */
-  --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 9999px;
@@ -277,17 +276,14 @@ kbd {
   opacity: 0;
 }
 
-/* Form <-> result: the old view is gone before the new one slides in.
-   (.modern-card is kept in the selector for views that still carry it.) */
-.swap-enter-active,
-.modern-card.swap-enter-active {
+/* Form <-> result: the old view is gone before the new one slides in. */
+.swap-enter-active {
   transition:
     opacity 0.28s ease-out,
     transform 0.28s ease-out !important;
 }
 
-.swap-leave-active,
-.modern-card.swap-leave-active {
+.swap-leave-active {
   transition:
     opacity 0.15s ease-in,
     transform 0.15s ease-in !important;
@@ -440,9 +436,7 @@ html {
   .fade-enter-active,
   .fade-leave-active,
   .swap-enter-active,
-  .swap-leave-active,
-  .modern-card.swap-enter-active,
-  .modern-card.swap-leave-active {
+  .swap-leave-active {
     transition: none !important;
   }
 

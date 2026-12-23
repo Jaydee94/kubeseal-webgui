@@ -22,9 +22,18 @@ from kubeseal_webgui_api.app_config import settings
 
 DEFAULT_CLUSTER_NAME = "default"
 
-# A lower case DNS label: safe as a file name and as a ConfigMap key, which is
-# what the Helm chart derives from it.
-CLUSTER_NAME_PATTERN = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
+MAX_DNS_LABEL_LENGTH = 63
+# Lower case alphanumerics and '-', starting and ending alphanumeric.
+DNS_NAME_PART = re.compile(r"[a-z0-9]([-a-z0-9]*[a-z0-9])?")
+
+
+def is_dns_label(value: str) -> bool:
+    """Whether Kubernetes accepts the value as a DNS label (RFC 1123).
+
+    Such a cluster name is safe as a file name and as a ConfigMap key, which
+    is what the Helm chart derives from it.
+    """
+    return len(value) <= MAX_DNS_LABEL_LENGTH and bool(DNS_NAME_PART.fullmatch(value))
 
 
 class ClusterConfigError(RuntimeError):
@@ -48,7 +57,7 @@ def _parse_entry(index: int, entry: object, own_cert: str) -> Cluster:
     if not isinstance(entry, dict):
         raise ClusterConfigError(f"{where} is not an object")
     name = entry.get("name")
-    if not isinstance(name, str) or not CLUSTER_NAME_PATTERN.match(name):
+    if not isinstance(name, str) or not is_dns_label(name):
         raise ClusterConfigError(
             f"{where} needs a 'name' of lower case letters, digits and '-': {name!r}"
         )

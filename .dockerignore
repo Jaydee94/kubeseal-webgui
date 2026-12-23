@@ -1,6 +1,7 @@
 *
 .*
 !api/pyproject.toml
+!api/poetry.lock
 !api/README.md
 !api/config
 !api/kubeseal_webgui_api

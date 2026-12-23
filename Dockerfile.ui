@@ -1,7 +1,7 @@
 FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS ui-build-stage
 WORKDIR /ui
 COPY ui/package*.json ./
-RUN npm install --legacy-peer-deps
+RUN npm ci --legacy-peer-deps
 COPY ui/ ./
 RUN npm run build && \
     npm cache clean --force

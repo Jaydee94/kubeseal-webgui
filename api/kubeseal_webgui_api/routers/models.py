@@ -2,11 +2,7 @@ from enum import Enum
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-
-def to_camel(value: str) -> str:
-    head, *tail = value.split("_")
-    return head + "".join(word.capitalize() for word in tail)
+from pydantic.alias_generators import to_camel
 
 
 class WebGuiConfig(BaseModel):
