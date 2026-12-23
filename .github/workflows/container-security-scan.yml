@@ -37,7 +37,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      pull-requests: write
       # Needed to pull the baseline image (:master) for the PR comparison below.
       packages: read
 
@@ -78,16 +77,6 @@ jobs:
           sarif_file: trivy-results-${{ matrix.name }}.sarif
           category: trivy-${{ matrix.name }}
 
-      - name: Run Trivy vulnerability scanner (table report)
-        uses: aquasecurity/trivy-action@v0.36.0
-        if: always()
-        with:
-          image-ref: ${{ matrix.image }}:${{ github.sha }}
-          format: table
-          output: trivy-report-${{ matrix.name }}.txt
-          severity: CRITICAL,HIGH,MEDIUM
-          exit-code: '0'
-
       # Push / tag / schedule runs: strict gate. Any CRITICAL/HIGH finding that is
       # not covered by the per-image ignore file fails the run.
       - name: Run Trivy vulnerability scanner (CI gate)
@@ -99,7 +88,7 @@ jobs:
           # Both images are built on Chainguard (Wolfi) hardened base images that scan clean, so the gate
           # covers HIGH as well. Findings we cannot fix ourselves (e.g. in the upstream kubeseal binary)
           # go into the per-image .trivyignore.* file with an expiry date. MEDIUM and below stay visible
-          # via the SARIF upload and the table-report step above.
+          # via the SARIF upload above.
           severity: CRITICAL,HIGH
           exit-code: '1'
           trivyignores: ${{ matrix.trivyignores }}
@@ -211,55 +200,3 @@ jobs:
             rc=1
           fi
           exit "$rc"
-
-      - name: Upload Trivy scan report as artifact
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: trivy-security-report-${{ matrix.name }}
-          path: trivy-report-${{ matrix.name }}.txt
-          retention-days: 30
-
-      - name: Post Trivy results as PR comment
-        # Posting a comment needs `pull-requests: write`, not granted to the
-        # default token on fork PRs -- see the SARIF-upload step's comment.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && always()
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const fs = require('fs');
-            const reportFile = 'trivy-report-${{ matrix.name }}.txt';
-            if (!fs.existsSync(reportFile)) {
-              console.log('Report file not found, skipping comment.');
-              return;
-            }
-            let report = fs.readFileSync(reportFile, 'utf8').trim();
-            const maxLength = 60000; // GitHub comment body limit is 65536 chars; leave headroom for the surrounding markup
-            if (report.length > maxLength) {
-              report = report.substring(0, maxLength) + '\n...(truncated, see full report in workflow artifacts)';
-            }
-            const marker = '<!-- trivy-scan-${{ matrix.name }} -->';
-            const body = `${marker}\n## 🔒 Container Security Scan – \`${{ matrix.name }}\`\n\n<details>\n<summary>Vulnerability Report (CRITICAL / HIGH / MEDIUM)</summary>\n\n\`\`\`\n${report}\n\`\`\`\n</details>\n\n> Full report available as a workflow artifact.`;
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const existing = comments.find(c => c.body.includes(marker));
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
