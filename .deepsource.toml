@@ -18,4 +18,4 @@ name = "docker"
 enabled = true
 
   [analyzers.meta]
-  dockerfile_paths = ["Dockerfile"]
+  dockerfile_paths = ["Dockerfile.api", "Dockerfile.ui"]
