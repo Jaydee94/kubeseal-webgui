@@ -42,15 +42,9 @@ encryption.
   own (`/etc/nginx/listen.d/ipv6.conf`, from
   [`ui/nginx-listen-ipv6.conf`](../ui/nginx-listen-ipv6.conf)); the chart
   hides it for `ui.ipv6.enabled=false`.
-- Reverse-proxies the API routes to the in-pod API:
-
-  ```nginx
-  location ~ /(sealed-secrets|secrets|namespaces|clusters|config|docs|openapi.json)(/.*)?$ {
-      proxy_pass http://localhost:5000;
-  }
-  ```
-
-  See [`ui/nginx-default.conf`](../ui/nginx-default.conf).
+- Reverse-proxies the API routes to the in-pod API on `localhost:5000`, with
+  or without a path prefix, see
+  [`ui/nginx-default.conf`](../ui/nginx-default.conf).
 - The SPA fetches `config.json` at startup to find the API. The Helm chart
   renders it from `api.url` into a ConfigMap that is mounted over
   `/usr/share/nginx/html/config.json`, so the same image can be deployed to
@@ -97,9 +91,9 @@ certificate to encrypt secrets; only the controller can decrypt them.
 3. The user enters a secret name, namespace, scope, and one or more
    key/value pairs, then submits.
 4. The SPA sends `POST /secrets` with the payload as JSON.
-5. The API container writes a temporary YAML representation of the secret and
-   invokes `kubeseal --raw` (or equivalent) using the public certificate at
-   `KUBESEAL_CERT`.
+5. The API container runs `kubeseal --raw` once per key and passes the value on
+   stdin; nothing is written to disk. The certificate is the one of the selected
+   cluster (`KUBESEAL_CERT` with a single cluster).
 6. The API returns the encrypted key/value pairs as JSON. The SPA renders
    them as a copy-paste-ready `SealedSecret` manifest.
 
