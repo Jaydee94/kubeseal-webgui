@@ -178,41 +178,17 @@ def test_run_kubeseal_with_scope_needed_params_only(
     )
 
 
-@pytest.mark.container()
-@pytest.mark.cluster()
-def test_run_kubeseal_with_cli():
-    # given run test against cli with test cluster
-    # when seal_secrets is called
-    # then return valid encrypted secret
-    pass
-
-
-@pytest.mark.cluster()
 @patch(
     "kubeseal_webgui_api.app_config.settings.kubeseal_binary", "/bin/no-such-thing-here"
 )
 def test_run_kubeseal_without_cli():
-    # given k8s cluster but no kubeseal cli
+    # given no kubeseal cli
     # when seal_secrets is called
     # then raise RuntimeError
     with pytest.raises(RuntimeError):
         seal_secrets(
             [Secret(key="foo", value="YmFy")], "secret-namespace", "secret-name"
         )
-
-
-@pytest.mark.container()
-def test_run_kubeseal_without_k8s_cluster():
-    # given kubeseal cli but no k8s cluster
-    # when seal_secrets is called
-    # then raise RuntimeError
-    with pytest.raises(RuntimeError) as error_cert_missing:
-        seal_secrets(
-            [Secret(key="foo", value="YmFy")], "secret-namespace", "secret-name"
-        )
-    assert "/kubeseal-webgui/cert/kubeseal-cert.pem: no such file or directory" in str(
-        error_cert_missing
-    )
 
 
 @pytest.mark.parametrize(

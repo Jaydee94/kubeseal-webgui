@@ -57,19 +57,11 @@ The API is then available at `http://localhost:5000`. Swagger UI is at
 ### Tests
 
 ```bash
-poetry run pytest -m "not cluster and not container"
+poetry run pytest
 ```
 
 This runs the unit tests. They need neither a cluster nor a `kubeseal`
 binary: the sealing tests use a small stand-in script.
-
-Markers defined in `pyproject.toml`:
-
-- `cluster`: tests that need a real Kubernetes cluster.
-- `container`: tests that need to run inside the API container.
-
-A plain `poetry run pytest` also runs the tests with these markers, which
-fail outside of their environment.
 
 ### Linting and formatting
 

@@ -65,9 +65,3 @@ extend-select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**.py" = ["ANN201", "S101", "ANN001"]
-
-[tool.pytest.ini_options]
-markers = [
-  "cluster: marks test that requires a k8s cluster in their environment",
-  "container: marks test that requires the container environment",
-]
