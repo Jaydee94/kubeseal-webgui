@@ -25,9 +25,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # playwright/pytest-playwright are dev-only dependencies of the API
-          # package (they must not end up in the API container image), so
-          # they are installed explicitly here.
           pip install playwright pytest-playwright pytest-rerunfailures
 
       - name: Install Playwright Browsers
