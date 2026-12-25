@@ -99,6 +99,6 @@ export const rules = {
     (value) => !!value || 'Must not be empty',
     (value) =>
       (!!value && /^[a-z0-9_.-]*$/i.test(value)) ||
-      'Invalid char. Must be one of lower chars, digits, dash, underscore or dot.'
+      'Invalid char. Must be a letter (a-z, A-Z), digit, dash, underscore or dot.'
   ]
 }

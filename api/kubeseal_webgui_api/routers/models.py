@@ -56,6 +56,11 @@ class Scope(str, Enum):
         return self is not Scope.CLUSTER_WIDE
 
 
+# Every entry starts a kubeseal process, so one request must not ask for
+# any number of them.
+MAX_SECRET_ENTRIES = 500
+
+
 class Data(BaseModel):
     # The name of the secret, not a secret value. The JSON key stays "secret";
     # the attribute is called `name` so that neither readers nor static
@@ -65,5 +70,5 @@ class Data(BaseModel):
     # Which cluster's certificate seals the secrets. Without it: the first
     # configured cluster.
     cluster: str | None = None
-    secrets: list[Secret]
+    secrets: list[Secret] = Field(max_length=MAX_SECRET_ENTRIES)
     scope: Scope | None = None

@@ -537,10 +537,13 @@ watch(freeTextNamespace, () => {
   additionalNamespaces.value = []
 })
 
-// The namespace is irrelevant for cluster-wide secrets.
+// The namespace is irrelevant for cluster-wide secrets. Its field is disabled
+// then, so a name left in it would end up in the manifest unchecked.
 watch(scope, (newScope) => {
   if (!scopeNeedsNamespace(newScope)) {
     newNamespace.value = false
+    namespaceName.value = ''
+    additionalNamespaces.value = []
   }
 })
 

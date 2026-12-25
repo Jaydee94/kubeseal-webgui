@@ -53,9 +53,7 @@ jobs:
         run: poetry run mypy kubeseal_webgui_api
 
       - name: Unit tests
-        # Tests marked "container" or "cluster" need the API image or a
-        # cluster and are not run here.
-        run: poetry run pytest -m "not container and not cluster"
+        run: poetry run pytest
 
   ui:
     name: UI

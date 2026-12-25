@@ -208,13 +208,15 @@ cluster; for the others the namespace is typed in. The full reference is in
 kubectl get pods -n kubeseal-webgui
 ```
 
-Once the pod is `Ready`, port-forward and hit the API health endpoint:
+Once the pod is `Ready`, port-forward and ask the API for its configuration:
 
 ```bash
 kubectl port-forward -n kubeseal-webgui svc/kubeseal-webgui 8080:8080
-curl http://localhost:8080/
-# {"status":"Kubeseal-WebGui API"}
+curl http://localhost:8080/config
+# {"kubesealVersion":"0.41.2"}
 ```
+
+`http://localhost:8080/` is the UI.
 
 If you enabled an ingress or route, open the configured hostname in a browser.
 

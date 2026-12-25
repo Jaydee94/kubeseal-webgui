@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from kubeseal_webgui_api.app import app
 from kubeseal_webgui_api.app_config import settings
-from kubeseal_webgui_api.routers.models import Secret
+from kubeseal_webgui_api.routers.models import MAX_SECRET_ENTRIES, Secret
 
 client = TestClient(app)
 
@@ -256,3 +256,18 @@ def test_entry_needs_exactly_one_of_value_and_file(entry):
 )
 def test_empty_value_or_file_alone_is_accepted(entry):
     assert Secret(**entry).key == "k"
+
+
+@pytest.mark.parametrize(
+    ("count", "status"), [(MAX_SECRET_ENTRIES, 200), (MAX_SECRET_ENTRIES + 1, 422)]
+)
+def test_number_of_entries_is_limited(monkeypatch, count, status):
+    # Mock mode: only the limit is of interest, not 500 runs of a binary.
+    monkeypatch.setattr(settings, "mock_enabled", True)
+    entries = [{"key": f"key-{index}", "value": "YQ=="} for index in range(count)]
+
+    response = client.post(
+        "/secrets", json={"scope": "cluster-wide", "secrets": entries}
+    )
+
+    assert response.status_code == status

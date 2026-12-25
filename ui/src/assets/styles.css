@@ -303,13 +303,6 @@ kbd {
 /* Result view                                                         */
 /* ------------------------------------------------------------------ */
 
-/* Cards of a row are as tall as the tallest one, which is tidy as long as the
-   values are clamped. Once one is expanded its neighbours would only grow
-   a lot of empty space, so then every card keeps its own height. */
-.key-cards:has(.secret-key-card--expanded) {
-  align-items: flex-start;
-}
-
 /* Code blocks: a recessed well inside the panel. */
 pre:has(code) {
   background-color: var(--inset-bg);
