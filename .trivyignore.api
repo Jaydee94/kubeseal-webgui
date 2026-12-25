@@ -26,3 +26,14 @@
 # kubeseal 0.41.2 — HIGH — golang.org/x/net v0.60.0 (x/net/html DoS), fixed in
 # x/net 0.62.0; needs an upstream sealed-secrets release built against it.
 CVE-2026-78661 exp:2027-01-31
+
+# kubeseal 0.41.2 — HIGH — built with Go 1.27.3 and golang.org/x/net v0.60.0,
+# fixed in Go 1.27.5 and x/net 0.64.0; needs an upstream sealed-secrets release
+# built against them. Sealing reads a local certificate and uses no network;
+# only fetching the certificate (--fetch-cert) does. CVE-2026-97053 (an HTTPS
+# proxy may observe content) could matter there if a proxy is used.
+CVE-2026-97044 exp:2027-01-31
+CVE-2026-97048 exp:2027-01-31
+CVE-2026-97049 exp:2027-01-31
+CVE-2026-97050 exp:2027-01-31
+CVE-2026-97053 exp:2027-01-31
