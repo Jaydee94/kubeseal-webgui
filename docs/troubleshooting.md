@@ -190,9 +190,9 @@ If you set `MOCK_ENABLED=true` but the API still tries to talk to a real
 cluster:
 
 - The variable must be set **at process start**, not later. Restart the API.
-- It is a boolean: `true`, `1`, `yes` and `on` (in any case) switch it on,
-  `false`, `0`, `no` and `off` leave it off. Any other value stops the API at
-  startup.
+- It is a boolean: `true`, `t`, `1`, `yes`, `y` and `on` (in any case) switch
+  it on, `false`, `f`, `0`, `no`, `n` and `off` leave it off. Any other value
+  stops the API at startup.
 
 See [architecture.md](architecture.md#mock-mode).
 

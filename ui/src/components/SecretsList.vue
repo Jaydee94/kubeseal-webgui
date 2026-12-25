@@ -23,7 +23,7 @@
         <InfoTooltip class="info-icon">
           <span
             >Specify sensitive value and corresponding key of the secret.<br /><i
-              >The key may contain letters, digits, dashes, underscores and dots.</i
+              >The key may contain the letters a-z and A-Z, digits, dashes, underscores and dots.</i
             ></span
           >
         </InfoTooltip>
