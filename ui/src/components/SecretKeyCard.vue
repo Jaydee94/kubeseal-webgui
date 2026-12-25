@@ -1,10 +1,5 @@
 <template>
-  <v-card
-    class="secret-key-card"
-    :class="{ 'secret-key-card--expanded': expanded }"
-    variant="flat"
-    color="transparent"
-  >
+  <v-card class="secret-key-card" variant="flat" color="transparent">
     <v-card-title class="d-flex align-center px-4 pt-3 pb-2">
       <v-icon size="18" class="mr-2 secret-key-card__icon">mdi-key-variant</v-icon>
       <!-- Long names are cut off (the full name is the tooltip) instead of

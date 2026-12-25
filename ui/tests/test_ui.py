@@ -1745,8 +1745,9 @@ def key_card(page: Page, key: str):
 def test_long_values_are_cut_to_an_excerpt_until_expanded(page: Page, width: int):
     page.set_viewport_size({"width": width, "height": 800})
     page.goto("/")
-    seal_with_values(page, {"LONG": LONG_SEALED_VALUE})
+    seal_with_values(page, {"LONG": LONG_SEALED_VALUE, "SHORT": SEALED_VALUE})
     card = key_card(page, "LONG")
+    short_card_width = key_card(page, "SHORT").bounding_box()["width"]
     value = card.locator("pre")
     toggle = card.get_by_role("button", name="Show all of LONG")
     expect(toggle).to_have_text("Show all")
@@ -1770,6 +1771,8 @@ def test_long_values_are_cut_to_an_excerpt_until_expanded(page: Page, width: int
     # the code is not cut off any more: its box holds all of its text
     assert card.locator("code").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
     assert card.bounding_box()["height"] > card_height
+    # the other cards keep the full width
+    assert key_card(page, "SHORT").bounding_box()["width"] == short_card_width
 
     toggle.click()
     expect(card.get_by_role("button", name="Show all of LONG")).to_have_attribute(
