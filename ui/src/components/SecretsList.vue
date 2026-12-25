@@ -23,7 +23,7 @@
         <InfoTooltip class="info-icon">
           <span
             >Specify sensitive value and corresponding key of the secret.<br /><i
-              >The key must be of type: DNS Subdomain</i
+              >The key may contain letters, digits, dashes, underscores and dots.</i
             ></span
           >
         </InfoTooltip>

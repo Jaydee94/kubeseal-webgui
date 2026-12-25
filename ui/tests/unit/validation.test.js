@@ -162,8 +162,8 @@ describe('rules.validSecretKey', () => {
 
   it.each([
     ['', 'Must not be empty'],
-    ['with space', 'Invalid char. Must be one of lower chars, digits, dash, underscore or dot.'],
-    ['a/b', 'Invalid char. Must be one of lower chars, digits, dash, underscore or dot.']
+    ['with space', 'Invalid char. Must be a letter, digit, dash, underscore or dot.'],
+    ['a/b', 'Invalid char. Must be a letter, digit, dash, underscore or dot.']
   ])('rejects %j with "%s"', (value, message) => {
     expect(validate(rules.validSecretKey, value)).toBe(message)
   })
