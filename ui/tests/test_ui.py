@@ -908,6 +908,35 @@ def test_additional_namespaces_are_not_offered_for_cluster_wide_secrets(app_page
     expect(page.locator("input#additionalNamespaces")).to_have_count(0)
 
 
+def test_cluster_wide_clears_the_namespaces(page: Page):
+    """The disabled field must not leave an unchecked name in the manifest."""
+    disable_namespace_listing(page)
+    api = SealingApi(page)
+    page.goto("/")
+    secret_name(page)
+    add_secret_key_value(page)
+    page.fill("input#namespaceSelection", "team-a")
+    add_additional_namespaces(page, ["team-b"])
+    page.fill("input#namespaceSelection", "Not_Valid")
+
+    select_scope(page, "cluster-wide")
+
+    expect(page.locator("input#namespaceSelection")).to_have_value("")
+    click_encrypt_button(page)
+    expect(page.locator("#sealed-secret-result")).to_be_visible()
+    assert api.only_request["namespace"] == ""
+    manifest = page.locator("#sealed-secret-result").inner_text()
+    assert "Not_Valid" not in manifest
+
+    # and the additional ones do not come back unnoticed
+    page.get_by_role("button", name="Edit Secrets").click()
+    select_scope(page, "strict")
+    page.fill("input#namespaceSelection", "team-c")
+    click_encrypt_button(page)
+    expect(page.locator("#sealed-secret-result")).to_contain_text("namespace: team-c")
+    expect(page.locator(".result-card")).to_have_count(1)
+
+
 def test_failed_sealing_for_one_of_several_namespaces_names_it(page: Page):
     disable_namespace_listing(page)
     SealingApi(page, status=500, body={"detail": "Failed to seal secrets."})
