@@ -117,7 +117,7 @@ decryptable by the controller.
 | `GET` | `/clusters` | Lists the clusters a secret can be sealed for (name, whether the API runs in it, certificate fingerprint). The first one is the default. | `routers/clusters.py` |
 | `GET` | `/namespaces` | Lists namespaces visible to the service account. | `routers/kubernetes.py` |
 | `GET` | `/sealed-secrets/{namespace}` | Lists existing `SealedSecret` objects in a namespace. Needs `enableExistingSealedSecretLoading=true`: without it the chart does not grant the permission, and the endpoint answers with a 500. | `routers/kubernetes.py` |
-| `POST` | `/secrets` | Encrypts a payload and returns the encrypted key/value pairs. The optional `cluster` selects the certificate (default: the first cluster). | `routers/kubeseal.py` |
+| `POST` | `/secrets` | Encrypts a payload and returns the encrypted key/value pairs. The optional `cluster` selects the certificate (default: the first cluster). At most 500 key/value pairs per request, more are rejected with a 422. | `routers/kubeseal.py` |
 
 OpenAPI documentation is served at `/docs` (Swagger UI) and `/openapi.json`
 when the API is reachable.
