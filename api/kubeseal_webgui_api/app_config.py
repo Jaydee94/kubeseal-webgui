@@ -62,7 +62,8 @@ def run_kubeseal(arguments: list[str], purpose: str, stdin: bytes | None = None)
     which knows the context (e.g. the request), so that it is logged once.
     """
     binary = settings.kubeseal_binary
-    LOGGER.debug("Running %s %s", binary, arguments)
+    # Not the arguments: they name the secret that is sealed.
+    LOGGER.debug("Running %s to %s", binary, purpose)
     try:
         completed = subprocess.run(  # noqa: S603 an admin's binary, checked input
             [binary, *arguments],
