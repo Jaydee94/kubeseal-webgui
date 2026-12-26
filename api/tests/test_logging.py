@@ -191,7 +191,7 @@ def test_invalid_sealing_request_is_logged_as_warning(caplog):
     assert response.status_code == 400
     (record,) = caplog.records
     assert record.levelno == logging.WARNING
-    assert "secret_name was not given" in record.getMessage()
+    assert "Invalid k8s secret name: Must not be empty" in record.getMessage()
 
 
 def test_undecodable_secret_value_is_not_quoted_in_log(caplog, monkeypatch):

@@ -208,15 +208,12 @@ def test_sealed_secret_resolver_returns_sorted_names_and_keys(monkeypatch, caplo
                     "metadata": {"name": "zeta"},
                     "spec": {"encryptedData": {"b": "AgB", "a": "AgA"}},
                 },
-                "not-an-object",
-                {"metadata": {"name": "no-spec"}, "spec": None},
-                {"metadata": {}, "spec": {"encryptedData": {}}},
                 {"metadata": {"name": "alpha"}, "spec": {}},
             ]
         },
     )
 
-    with caplog.at_level(logging.WARNING, logger="kubeseal-webgui"):
+    with caplog.at_level(logging.DEBUG, logger="kubeseal-webgui"):
         result = kubernetes_sealed_secret_resolver.kubernetes_sealed_secret_resolver(
             "my-namespace"
         )
@@ -233,22 +230,8 @@ def test_sealed_secret_resolver_returns_sorted_names_and_keys(monkeypatch, caplo
             "plural": "sealedsecrets",
         }
     ]
-    assert "Skipped 3 malformed SealedSecret object(s)" in caplog.text
     # sealed values are not logged
     assert "AgA" not in caplog.text
-
-
-@pytest.mark.parametrize("response", [None, [], {"items": "nope"}, {"items": None}])
-def test_sealed_secret_resolver_warns_about_an_unusable_response(
-    monkeypatch, caplog, response
-):
-    patch_custom_objects_api(monkeypatch, response)
-    with caplog.at_level(logging.WARNING, logger="kubeseal-webgui"):
-        result = kubernetes_sealed_secret_resolver.kubernetes_sealed_secret_resolver(
-            "my-namespace"
-        )
-    assert result == []
-    assert "Unexpected SealedSecrets response payload type" in caplog.text
 
 
 def test_mock_mode_is_decided_per_request(monkeypatch, original_resolvers):

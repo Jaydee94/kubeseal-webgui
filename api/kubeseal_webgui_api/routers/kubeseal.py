@@ -1,11 +1,10 @@
 import base64
 import logging
-import subprocess
 import time
 
 from fastapi import APIRouter, HTTPException
 
-from kubeseal_webgui_api.app_config import settings
+from kubeseal_webgui_api.app_config import run_kubeseal, settings
 from kubeseal_webgui_api.clusters import DNS_NAME_PART, get_cluster, is_dns_label
 from kubeseal_webgui_api.logging_utils import LOGGER_NAME
 from kubeseal_webgui_api.routers.models import Data, KeyValuePair, Scope, Secret
@@ -27,8 +26,7 @@ def encrypt(data: Data) -> list[KeyValuePair]:
         )
     except (KeyError, ValueError) as e:
         LOGGER.warning(
-            "Rejected sealing request for secret %r in namespace %r "
-            "of cluster %r: %s",
+            "Rejected sealing request for secret %r in namespace %r of cluster %r: %s",
             data.name,
             data.namespace,
             data.cluster,
@@ -47,8 +45,7 @@ def encrypt(data: Data) -> list[KeyValuePair]:
         ) from None
 
     LOGGER.info(
-        "Sealed %d key(s) %s of secret %r in namespace %r with scope '%s' "
-        "in %.0f ms.",
+        "Sealed %d key(s) %s of secret %r in namespace %r with scope '%s' in %.0f ms.",
         len(sealed_secrets),
         [sealed_secret.key for sealed_secret in sealed_secrets],
         data.name,
@@ -70,15 +67,6 @@ def loggable_reason(error: Exception) -> str:
     return str(error).encode("unicode_escape").decode("ascii")
 
 
-def is_blank(value: str | None) -> bool:
-    return value is None or value.strip() == ""
-
-
-def require_given(field_name: str, value: str | None) -> None:
-    if is_blank(value):
-        raise ValueError(f"{field_name} was not given")
-
-
 # The parameters below are called `namespace` and `name`, not `secret_...`:
 # they identify the secret and are not sensitive, but static analysis treats
 # any "*secret*" variable in a log call as one.
@@ -91,9 +79,9 @@ def seal_secrets(
 ) -> list[KeyValuePair]:
     """Seal every entry for the given namespace, name, scope and cluster."""
     if scope.needs_namespace():
-        require_given("secret_namespace", namespace)
+        valid_namespace_name(namespace)
     if scope.needs_name():
-        require_given("secret_name", name)
+        valid_secret_name(name)
     # Resolved before anything is sealed, and only from the configured
     # clusters: the request never chooses a file.
     cert = get_cluster(cluster).cert
@@ -146,8 +134,9 @@ def seal_entry(
         return KeyValuePair(key=entry.key, value="AgBy3... (Mock Sealed Secret)")
 
     cleartext = decode_cleartext(entry)
-    command = build_kubeseal_command(namespace, name, scope, cert)
-    return KeyValuePair(key=entry.key, value=pipe_through_kubeseal(command, cleartext))
+    arguments = build_kubeseal_arguments(namespace, name, scope, cert)
+    sealed_value = run_kubeseal(arguments, "seal a value", cleartext)
+    return KeyValuePair(key=entry.key, value=sealed_value.replace("\n", ""))
 
 
 def decode_cleartext(entry: Secret) -> bytes:
@@ -161,37 +150,13 @@ def decode_cleartext(entry: Secret) -> bytes:
     raise RuntimeError("Invalid parameters. Must have a file or a value")
 
 
-def pipe_through_kubeseal(command: list[str], cleartext: bytes) -> str:
-    """Pipe the cleartext through kubeseal and return the sealed value."""
-    try:
-        completed = subprocess.run(  # noqa: S603 built from checked input
-            command,
-            input=cleartext,
-            capture_output=True,
-            check=False,
-        )
-    except FileNotFoundError as file_error:
-        raise RuntimeError("Could not find kubeseal binary") from file_error
-
-    error_output = completed.stderr.decode("utf-8")
-    # Not logged here: the caller logs the failure once, with request context.
-    if error_output or completed.returncode != 0:
-        raise RuntimeError(
-            f"Error in run_kubeseal (exit code {completed.returncode}): "
-            f"{error_output.strip() or 'no error output'}"
-        )
-
-    return "".join(completed.stdout.decode("utf-8").split("\n"))
-
-
-def build_kubeseal_command(
+def build_kubeseal_arguments(
     namespace: str | None,
     name: str | None,
     scope: Scope,
     cert: str | None = None,
 ) -> list[str]:
-    command = [
-        settings.kubeseal_binary,
+    arguments = [
         "--raw",
         "--from-file=/dev/stdin",
         "--cert",
@@ -200,10 +165,10 @@ def build_kubeseal_command(
         scope.value,
     ]
     if scope.needs_namespace():
-        command.extend(["--namespace", valid_namespace_name(namespace)])
+        arguments.extend(["--namespace", valid_namespace_name(namespace)])
     if scope.needs_name():
-        command.extend(["--name", valid_secret_name(name)])
-    return command
+        arguments.extend(["--name", valid_secret_name(name)])
+    return arguments
 
 
 def decode_base64(message: str) -> bytes:

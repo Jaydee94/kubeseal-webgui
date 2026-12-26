@@ -50,23 +50,27 @@ def check_clusters() -> None:
 
 @asynccontextmanager
 async def lifespan(fastapi_app: fastapi.FastAPI):  # noqa: ANN201 skipcq: PYL-W0613
-    # Resolved here, once: a deployment with an unusable kubeseal binary has
-    # to fail at start-up and not on the first request.
-    kubeseal_version = get_kubeseal_version()
-    LOGGER.info(
-        "Starting kubeseal-webgui API (kubeseal version: %s, binary: '%s', "
-        "certificate: '%s', certificate auto-fetch: %s, mock mode: %s)",
-        kubeseal_version,
-        settings.kubeseal_binary,
-        settings.kubeseal_cert,
-        settings.kubeseal_autofetch,
-        settings.mock_enabled,
-    )
-    LOGGER.info(
-        "Cross-origin requests are allowed from: %s",
-        ", ".join(origins) or "nowhere (ORIGIN_URL is not an absolute URL)",
-    )
-    fetch_sealed_secrets_cert()
+    try:
+        # Resolved here, once: a deployment with an unusable kubeseal binary has
+        # to fail at start-up and not on the first request.
+        kubeseal_version = get_kubeseal_version()
+        LOGGER.info(
+            "Starting kubeseal-webgui API (kubeseal version: %s, binary: '%s', "
+            "certificate: '%s', certificate auto-fetch: %s, mock mode: %s)",
+            kubeseal_version,
+            settings.kubeseal_binary,
+            settings.kubeseal_cert,
+            settings.kubeseal_autofetch,
+            settings.mock_enabled,
+        )
+        LOGGER.info(
+            "Cross-origin requests are allowed from: %s",
+            ", ".join(origins) or "nowhere (ORIGIN_URL is not an absolute URL)",
+        )
+        fetch_sealed_secrets_cert()
+    except RuntimeError as error:
+        LOGGER.error("%s", error)
+        raise
     check_clusters()
     LOGGER.info("Startup tasks complete.")
     yield

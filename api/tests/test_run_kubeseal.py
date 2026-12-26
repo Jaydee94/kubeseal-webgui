@@ -7,7 +7,7 @@ import pytest
 from kubeseal_webgui_api.app_config import settings
 from kubeseal_webgui_api.routers.kubeseal import (
     Scope,
-    build_kubeseal_command,
+    build_kubeseal_arguments,
     decode_base64,
     seal_secrets,
     valid_namespace_name,
@@ -95,7 +95,9 @@ def test_run_kubeseal_with_with_empty_string_namespace():
     # given an empty string secretNamespace
     # when seal_secrets is called
     # then raise ValueError
-    with pytest.raises(ValueError, match="secret_namespace was not given"):
+    with pytest.raises(
+        ValueError, match="Invalid k8s namespace name: Must not be empty"
+    ):
         seal_secrets([Secret(key="foo", value="YmFy")], "", "secretName")
 
 
@@ -103,7 +105,9 @@ def test_run_kubeseal_with_with_none_namespace():
     # given a None secretNamespace
     # when seal_secrets is called
     # then raise ValueError
-    with pytest.raises(ValueError, match="secret_namespace was not given"):
+    with pytest.raises(
+        ValueError, match="Invalid k8s namespace name: Must not be empty"
+    ):
         seal_secrets([Secret(key="foo", value="YmFy")], None, "secretName")
 
 
@@ -111,22 +115,22 @@ def test_run_kubeseal_with_with_empty_string_secret_name():
     # given an empty string secretName
     # when seal_secrets is called
     # then raise ValueError
-    with pytest.raises(ValueError, match="secret_name was not given"):
-        seal_secrets([Secret(key="foo", value="YmFy")], "secretNamespace", "")
+    with pytest.raises(ValueError, match="Invalid k8s secret name: Must not be empty"):
+        seal_secrets([Secret(key="foo", value="YmFy")], "secret-namespace", "")
 
 
 def test_run_kubeseal_with_with_none_secret_name():
     # given a None secretName
     # when seal_secrets is called
     # then raise ValueError
-    with pytest.raises(ValueError, match="secret_name was not given"):
-        seal_secrets([Secret(key="foo", value="YmFy")], "secretNamespace", None)
+    with pytest.raises(ValueError, match="Invalid k8s secret name: Must not be empty"):
+        seal_secrets([Secret(key="foo", value="YmFy")], "secret-namespace", None)
 
 
 def test_run_kubeseal_with_with_empty_secrets_list_but_otherwise_valid_inputs():
     # given an empty list
     # when seal_secrets is called
-    sealed_secrets = seal_secrets([], "secretNamespace", "secretName")
+    sealed_secrets = seal_secrets([], "secret-namespace", "secret-name")
     # then return empty list
     assert sealed_secrets == []
 
@@ -214,18 +218,14 @@ def test_long_invalid_names_are_rejected_quickly():
     assert time.perf_counter() - started < 1
 
 
-def test_build_kubeseal_command_needs_no_existing_namespace(monkeypatch):
+def test_build_kubeseal_arguments_needs_no_existing_namespace(monkeypatch):
     # given a namespace that does not exist in any cluster
-    monkeypatch.setattr(
-        "kubeseal_webgui_api.app_config.settings.kubeseal_binary", "kubeseal"
-    )
     monkeypatch.setattr(
         "kubeseal_webgui_api.app_config.settings.kubeseal_cert", "/cert.pem"
     )
-    # when the kubeseal command is constructed
+    # when the arguments of kubeseal are constructed
     # then it only uses the offline certificate and the given names
-    cmd = build_kubeseal_command("not-created-yet", "my-secret", Scope.STRICT)
-    assert cmd[0] == "kubeseal"
+    cmd = build_kubeseal_arguments("not-created-yet", "my-secret", Scope.STRICT)
     assert cmd[cmd.index("--cert") + 1] == "/cert.pem"
     assert cmd[cmd.index("--namespace") + 1] == "not-created-yet"
     assert cmd[cmd.index("--name") + 1] == "my-secret"
