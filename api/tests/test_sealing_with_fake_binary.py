@@ -166,20 +166,28 @@ def test_failing_binary_becomes_a_500(fake_kubeseal, caplog, behaviour, logged_r
     assert response.json() == {
         "detail": "Failed to seal secrets. See the API logs for details."
     }
-    assert f"Error in run_kubeseal {logged_reason}" in caplog.text
+    assert f"Failed to seal a value {logged_reason}" in caplog.text
     assert "super-secret-value" not in caplog.text
     assert cleartext not in caplog.text
 
 
-def test_missing_binary_becomes_a_500(monkeypatch, caplog):
+@pytest.mark.parametrize("exists", [False, True])
+def test_unusable_binary_becomes_a_500(monkeypatch, caplog, tmp_path, exists):
+    binary = tmp_path / "kubeseal"
+    if exists:
+        binary.touch(mode=0o644)  # not executable
     monkeypatch.setattr(settings, "mock_enabled", False)
-    monkeypatch.setattr(settings, "kubeseal_binary", "/bin/no-such-thing-here")
+    monkeypatch.setattr(settings, "kubeseal_binary", str(binary))
 
     with caplog.at_level(logging.ERROR, logger="kubeseal-webgui"):
         response = post_secret({"key": "password", "value": b64(b"x")})
 
     assert response.status_code == 500
-    assert "Could not find kubeseal binary" in caplog.text
+    assert response.json() == {
+        "detail": "Failed to seal secrets. See the API logs for details."
+    }
+    assert "X-Request-ID" in response.headers
+    assert f"cannot execute '{binary}'" in caplog.text
 
 
 def test_value_that_is_not_utf8_is_rejected_but_a_file_is_not(fake_kubeseal):
@@ -216,15 +224,19 @@ def test_line_breaks_in_base64_are_ignored(fake_kubeseal, field):
     assert response.json() == [{"key": "k", "value": b64(content)}]
 
 
-def test_invalid_names_are_rejected_before_the_binary_runs(fake_kubeseal):
+@pytest.mark.parametrize("mock_enabled", [False, True])
+def test_invalid_names_are_rejected_before_the_binary_runs(
+    fake_kubeseal, monkeypatch, mock_enabled
+):
     work_dir = fake_kubeseal("echo AgSealed")
+    monkeypatch.setattr(settings, "mock_enabled", mock_enabled)
 
     response = post_secret({"key": "k", "value": b64(b"x")}, namespace="Not_Valid")
 
     assert response.status_code == 400
     assert response.json() == {
         "detail": (
-            "Invalid data for sealing secrets: " "Invalid k8s namespace name: Not_Valid"
+            "Invalid data for sealing secrets: Invalid k8s namespace name: Not_Valid"
         )
     }
     assert not (work_dir / "args").exists()

@@ -15,7 +15,7 @@ from kubeseal_webgui_api.clusters import (
     get_cluster,
     parse_clusters,
 )
-from kubeseal_webgui_api.routers.kubeseal import build_kubeseal_command, seal_secrets
+from kubeseal_webgui_api.routers.kubeseal import build_kubeseal_arguments, seal_secrets
 from kubeseal_webgui_api.routers.models import Scope, Secret
 
 client = TestClient(app)
@@ -128,7 +128,7 @@ def test_a_missing_certificate_stops_the_start(clusters_file, monkeypatch):
 def test_the_command_uses_the_certificate_of_the_cluster(clusters_file):
     clusters_file(TWO_CLUSTERS)
 
-    command = build_kubeseal_command(
+    command = build_kubeseal_arguments(
         "ns", "name", Scope.STRICT, get_cluster("prod").cert
     )
 

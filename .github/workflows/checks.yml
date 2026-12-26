@@ -43,11 +43,8 @@ jobs:
       - name: ruff
         run: poetry run ruff check .
 
-      - name: black
-        run: poetry run black --check .
-
-      - name: isort
-        run: poetry run isort --check .
+      - name: ruff format
+        run: poetry run ruff format --check .
 
       - name: mypy
         run: poetry run mypy kubeseal_webgui_api

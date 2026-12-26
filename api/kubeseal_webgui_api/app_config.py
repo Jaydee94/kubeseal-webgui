@@ -55,31 +55,33 @@ def cors_origins(url: str) -> list[str]:
     return [f"{parts.scheme}://{parts.netloc}"]
 
 
-def _run_kubeseal(arguments: list[str], purpose: str) -> str:
-    """Run the kubeseal binary and return its stdout, logging any failure."""
+def run_kubeseal(arguments: list[str], purpose: str, stdin: bytes | None = None) -> str:
+    """Run the kubeseal binary and return its stdout.
+
+    Any failure is a RuntimeError. It is not logged here but by the caller,
+    which knows the context (e.g. the request), so that it is logged once.
+    """
     binary = settings.kubeseal_binary
-    command = [binary, *arguments]
-    LOGGER.debug("Running %s", command)
+    LOGGER.debug("Running %s %s", binary, arguments)
     try:
-        completed = subprocess.run(  # noqa: S603 the binary is configured by an admin
-            command,
+        completed = subprocess.run(  # noqa: S603 an admin's binary, checked input
+            [binary, *arguments],
+            input=stdin,
             capture_output=True,
-            encoding="utf-8",
             check=False,
         )
     except OSError as os_error:
-        error_message = f"Failed to {purpose}: cannot execute '{binary}': {os_error}"
-        LOGGER.error(error_message)
-        raise RuntimeError(error_message) from os_error
+        raise RuntimeError(
+            f"Failed to {purpose}: cannot execute '{binary}': {os_error}"
+        ) from os_error
 
+    error_output = completed.stderr.decode("utf-8").strip()
     if completed.stderr or completed.returncode != 0:
-        error_message = (
+        raise RuntimeError(
             f"Failed to {purpose} (exit code {completed.returncode}): "
-            f"{completed.stderr.strip() or 'no error output'}"
+            f"{error_output or 'no error output'}"
         )
-        LOGGER.error(error_message)
-        raise RuntimeError(error_message)
-    return completed.stdout
+    return completed.stdout.decode("utf-8")
 
 
 def fetch_sealed_secrets_cert() -> None:
@@ -103,7 +105,7 @@ def fetch_sealed_secrets_cert() -> None:
         controller_name,
         controller_namespace,
     )
-    output = _run_kubeseal(
+    output = run_kubeseal(
         [
             "--fetch-cert",
             "--controller-name",
@@ -122,17 +124,15 @@ def fetch_sealed_secrets_cert() -> None:
 def _detect_kubeseal_version(binary: str) -> str:
     """Ask the binary for its version. Successful results are cached."""
     LOGGER.debug("Retrieving kubeseal binary version.")
-    output = _run_kubeseal(["--version"], "determine the kubeseal version")
+    output = run_kubeseal(["--version"], "determine the kubeseal version")
 
     try:
         version = "".join(output.split("\n")).split(":")[1].replace('"', "").lstrip()
     except IndexError:
-        error_message = (
+        raise RuntimeError(
             f"Unexpected output of '{binary} --version': {output!r}. "
             "Check that KUBESEAL_BINARY points to a kubeseal binary."
-        )
-        LOGGER.error(error_message)
-        raise RuntimeError(error_message) from None
+        ) from None
 
     LOGGER.debug("Detected kubeseal version '%s'.", version)
     return version
