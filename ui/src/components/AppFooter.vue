@@ -23,7 +23,7 @@
           <span class="status-message">Could not retrieve application properties.</span>
         </template>
         <template v-else>
-          <v-icon class="rotating" icon="mdi-loading" size="x-small" aria-hidden="true" />
+          <v-progress-circular indeterminate size="12" width="2" aria-hidden="true" />
           <span class="status-message">Loading application properties.</span>
         </template>
       </div>
@@ -192,22 +192,9 @@ onMounted(async () => {
   min-width: 0;
 }
 
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.rotating {
-  animation: rotate 1s linear infinite;
-}
-
 /* A spinner that never moves still says "loading" through its text. */
 @media (prefers-reduced-motion: reduce) {
-  .rotating {
+  .v-progress-circular :deep(*) {
     animation: none;
   }
 }

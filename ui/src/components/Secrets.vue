@@ -23,9 +23,10 @@
               v-model:secret-name="secretName"
               v-model:cluster="selectedCluster"
               v-model:additional-namespaces="additionalNamespaces"
+              v-model:new-namespace="newNamespace"
               :clusters="clusters"
               :scope="scope"
-              v-model:new-namespace="newNamespace"
+              :free-text-namespace="freeTextNamespace"
               @update:scope="pickScope"
               :namespaces="namespaces"
               :namespace-listing="namespaceListingActive"
@@ -80,9 +81,7 @@
                         return-object
                         label="Select SealedSecret"
                         autocomplete="off"
-                        variant="outlined"
                         density="compact"
-                        color="primary"
                         class="modern-input"
                         no-data-text="No SealedSecrets found"
                         :loading="loadingSealedSecrets"
@@ -176,27 +175,17 @@
       </v-card>
     </v-dialog>
 
-    <!-- Snackbars: at the top, because the actions of the result view are at
+    <!-- The messages: at the top, because the actions of the result view are at
          the bottom of the page and must stay clickable. -->
     <v-snackbar
-      v-model="showErrorSnackbar"
-      color="error"
+      v-model="toastOpen"
+      :color="toast.isError ? 'error' : 'success'"
       location="top"
       class="toast"
-      :timeout="ERROR_SNACKBAR_TIMEOUT_MS"
+      :timeout="toast.isError ? ERROR_SNACKBAR_TIMEOUT_MS : CLIPBOARD_SNACKBAR_TIMEOUT_MS"
     >
-      <v-icon class="mr-2">mdi-alert-circle</v-icon>
-      {{ errorMessage }}
-    </v-snackbar>
-    <v-snackbar
-      v-model="clipboardSnackbar"
-      color="success"
-      location="top"
-      class="toast"
-      :timeout="CLIPBOARD_SNACKBAR_TIMEOUT_MS"
-    >
-      <v-icon class="mr-2">mdi-check-circle</v-icon>
-      {{ clipboardMessage }}
+      <v-icon class="mr-2" :icon="toast.isError ? 'mdi-alert-circle' : 'mdi-check-circle'" />
+      {{ toast.message }}
     </v-snackbar>
   </div>
 </template>
@@ -316,10 +305,8 @@ const sealedSubmission = ref({ secretName: '', scope: DEFAULT_SCOPE })
 const sealedForCluster = ref('')
 
 // Feedback
-const errorMessage = ref('')
-const showErrorSnackbar = ref(false)
-const clipboardSnackbar = ref(false)
-const clipboardMessage = ref('')
+const toast = ref({ message: '', isError: false })
+const toastOpen = ref(false)
 
 const {
   importMenuOpen,
@@ -557,20 +544,23 @@ async function loadNamespaces() {
   }
 }
 
-// Both snackbars sit at the same place, so they would be drawn over each
-// other (a drop of a good and a too large file reports both). The error wins:
-// it is what the user has to act on, while the success is visible anyway, as
-// the new rows, the copied button or the download.
-function setErrorMessage(newErrorMessage) {
-  errorMessage.value = newErrorMessage
-  showErrorSnackbar.value = !!newErrorMessage
-  if (newErrorMessage) clipboardSnackbar.value = false
+// An error replaces a success message, but not the other way round (a drop of a
+// good and a too large file reports both): it is what the user has to act on,
+// while the success is visible anyway, as the new rows, the copied button or
+// the download. An empty message takes a shown error away.
+function setErrorMessage(message) {
+  if (message) {
+    toast.value = { message, isError: true }
+    toastOpen.value = true
+  } else if (toast.value.isError) {
+    toastOpen.value = false
+  }
 }
 
 function showClipboardMessage(message) {
-  if (showErrorSnackbar.value) return
-  clipboardMessage.value = message
-  clipboardSnackbar.value = true
+  if (toastOpen.value && toast.value.isError) return
+  toast.value = { message, isError: false }
+  toastOpen.value = true
 }
 
 function pickScope(newScope) {

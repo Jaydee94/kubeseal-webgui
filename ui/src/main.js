@@ -4,6 +4,8 @@ import App from './App.vue'
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
 
 import '@fontsource/roboto'
+import '@fontsource/roboto/500.css'
+import '@fontsource/roboto/700.css'
 import 'vuetify/styles' // Global CSS has to be imported
 import '@mdi/font/css/materialdesignicons.css' // Ensure you are using css-loader
 import './assets/styles.css' // Import custom global styles
@@ -12,6 +14,8 @@ import { createLogger, getLogLevel } from './utils/logger'
 const log = createLogger('app')
 
 const app = createApp(App)
+// The look all text fields and selections share.
+const field = { color: 'primary', density: 'comfortable', variant: 'outlined' }
 const vuetify = createVuetify({
   icons: {
     defaultSet: 'mdi',
@@ -23,7 +27,12 @@ const vuetify = createVuetify({
   // Calm defaults for every button: no shouting capitals, softer corners.
   defaults: {
     VBtn: { class: 'text-none', rounded: 'lg' },
-    VChip: { rounded: 'lg' }
+    VChip: { rounded: 'lg' },
+    VTextField: field,
+    VTextarea: field,
+    VSelect: field,
+    VAutocomplete: field,
+    VCombobox: field
   },
   // Neutral slate surfaces carry the layout; the brand blue (actions) and
   // orange (attention) of the logo are kept as the only accents.
