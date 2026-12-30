@@ -43,7 +43,7 @@ RUN apt-get update && \
 # CPython minor version. Renovate updates both python digests together in one
 # PR (see renovate.json), and the smoke test in the runtime stage fails the
 # build if they ever drift apart.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:5e91a3834913ff4e251b9ed79c1a9bb80e8bfb85c1a931a7f6955c49bdbb704b AS build
+FROM cgr.dev/chainguard/python:latest-dev@sha256:c6925a0e006d1af22d2aef250d0dc6720b0d58c183860c2f34ab67c5887e24fb AS build
 
 # Build stage only (discarded): the image defaults to the nonroot user, which
 # cannot create /opt/deps. The runtime stage below keeps the nonroot default.
@@ -63,7 +63,7 @@ RUN python -m venv /opt/poetry && \
 # --- Runtime -------------------------------------------------------------------
 # No shell, no package manager, runs as uid 65532 (nonroot). ENTRYPOINT is
 # /usr/bin/python, so CMD only carries the interpreter arguments.
-FROM cgr.dev/chainguard/python:latest@sha256:5e04c143c732c2d329d4602ecda2a8939ec5f4928109e55e4f468fb45ec3fa5b
+FROM cgr.dev/chainguard/python:latest@sha256:07604424bf6426df2ad2f71f054ffa896a2a3a5a030a90cbcb6e79d1ae787b86
 
 ARG APP_PATH="/kubeseal-webgui"
 ARG APP_PORT=5000
