@@ -16,7 +16,7 @@ RUN npm run build && \
 # mechanism: the configuration is static. ui/nginx.conf moves every runtime
 # write to /tmp (readOnlyRootFilesystem-compatible); the SPA's config.json is
 # provided by the Helm chart's ConfigMap.
-FROM cgr.dev/chainguard/nginx:latest@sha256:bb154d0331c9b2a999ffdddabd5ea9967c5fa4001a11a88c81d651cf325809e4 AS ui-production-stage
+FROM cgr.dev/chainguard/nginx:latest@sha256:87f510fa94ad0a5b217424a61b974ba09e5a5a16918681b85c726e3303720d5d AS ui-production-stage
 
 # Files stay owned by root: the nonroot runtime user only needs to read them.
 COPY ui/nginx.conf /etc/nginx/nginx.conf
